@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
@@ -380,6 +381,35 @@ def create_app():
     return app
 
 
+TAILNET_POLL_SECONDS = 15
+
+
+def _bind_tailnet_when_up(app):
+    """Poll until Tailscale has an address, then listen on it too.
+
+    Runs only when serve() found Tailscale down at boot (after a reboot the
+    server starts before Tailscale does). Retries a failed bind too: the address
+    can be reported a moment before the adapter accepts it.
+    """
+    while True:
+        time.sleep(TAILNET_POLL_SECONDS)
+        address = config.tailscale_ip()
+        if not address or address == config.API_HOST:
+            continue
+        try:
+            server = make_server(address, config.API_PORT, app, threaded=True)
+        except OSError as exc:
+            print(f'Tailnet bind to {address} failed ({exc}); retrying')
+            continue
+        print(f'Spice on http://{address}:{config.API_PORT}   <- the way in '
+              '(Tailscale came up after boot)')
+        url = config.tailnet_url()
+        if url:
+            print(f'Tailnet peers: {url}')
+        server.serve_forever()
+        return
+
+
 def serve():
     """Listen on loopback and, if Tailscale is up, on the tailnet address too.
 
@@ -407,9 +437,15 @@ def serve():
         url = config.tailnet_url()
         if url:
             print(f'Tailnet peers: {url}')
+    elif config.TRUST_TAILNET:
+        # Booting before Tailscale is up used to leave the app on loopback for
+        # good (2026-10-19: private side dead until a manual restart).
+        print('Tailscale not up yet - will bind the tailnet address as soon as it '
+              'appears. Until then everyone gets the rack and the demo.')
+        threading.Thread(target=_bind_tailnet_when_up, args=(app,),
+                         daemon=True).start()
     else:
-        print('Tailscale not detected - nobody can reach anything private, '
-              'including you. Everyone gets the rack and the demo.')
+        print('Tailnet trust is off - nobody can reach anything private.')
     if config.OPEN_ACCESS:
         print('!! SPICE_OPEN=1 - EVERY caller is treated as the owner, including '
               'anyone arriving through the public tunnel. Development only.')

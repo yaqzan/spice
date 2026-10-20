@@ -121,7 +121,10 @@ def tailscale_ip() -> str:
             address = (out.stdout or '').strip().splitlines()[0].strip()
         except (OSError, subprocess.SubprocessError, IndexError):
             address = ''
-    _TAILSCALE_IP_CACHE.append(address)
+    # Never cache "not up yet": serve() polls this until Tailscale appears, and a
+    # cached '' would pin the app to loopback for the life of the process.
+    if address:
+        _TAILSCALE_IP_CACHE.append(address)
     return address
 
 
@@ -156,7 +159,8 @@ def tailnet_url() -> str:
         host = ''
     host = host or tailscale_ip()
     url = f'http://{host}:{API_PORT}' if host else ''
-    _TAILNET_URL_CACHE.append(url)
+    if url:
+        _TAILNET_URL_CACHE.append(url)
     return url
 
 

@@ -50,6 +50,18 @@ on.
 Second backstop: `daily_ask_limit` (default 60) caps billed calls per calendar day, checked
 **before** the API call. It also stops a stuck client looping.
 
+## Booting before Tailscale
+
+After a reboot the API can start before Tailscale has an address. It used to stay on loopback for
+good: `/api/health` looked fine, the public site worked, but every tailnet peer got connection
+refused (2026-10-19). Two guards, don't remove either:
+
+- **In the app** (`api._bind_tailnet_when_up`): if Tailscale is down at boot, a thread polls every
+  15 s and binds the tailnet address the moment it appears. `config.tailscale_ip()` must never
+  cache an empty answer or this can't work.
+- **Watchdog** (`Test-Tailnet`): Tailscale has an IP but nothing listens on it for 60 s ->
+  restarts `spice-api`. Catches anything the in-app binder misses (e.g. the Tailscale IP changing).
+
 ## The tunnel
 
 Copy `ops/cloudflared-config.example.yml` to `ops/cloudflared-config.yml` (gitignored) and fill in

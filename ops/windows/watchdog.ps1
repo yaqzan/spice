@@ -45,6 +45,18 @@ function Test-App {
     } catch { return $false }
 }
 
+# Tailscale up but the app not listening on its address = the private side is dead
+# while /api/health on loopback still says OK. The app now late-binds by itself;
+# this is the backstop. No Tailscale (or no tailnet use) = nothing to check.
+function Test-Tailnet {
+    $exe = (Get-Command tailscale -ErrorAction SilentlyContinue).Source
+    if (-not $exe) { $exe = 'C:\Program Files\Tailscale\tailscale.exe' }
+    if (-not (Test-Path $exe)) { return $true }
+    $ip = (& $exe ip -4 2>$null | Select-Object -First 1)
+    if (-not $ip) { return $true }
+    return [bool](Get-NetTCPConnection -LocalAddress $ip -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
 function Test-Tunnel {
     return [bool](Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -match "run\s+$([regex]::Escape($Tunnel))(\s|$)" })
@@ -73,7 +85,26 @@ Rotate-Log
 $watchTunnel = [bool]$Controller -or (Test-Path $TunnelConfig)
 
 $down = @()
-if (-not (Test-App)) { $down += 'spice-api' }
+if (-not (Test-App)) {
+    $down += 'spice-api'
+} elseif (-not (Test-Tailnet)) {
+    # The app answers on loopback but is not bound to the tailnet address. Give the
+    # in-app binder (15 s poll) a minute before restarting, in case Tailscale only
+    # just came up.
+    Start-Sleep -Seconds 60
+    if (-not (Test-Tailnet)) {
+        Write-Log 'spice-api up but not bound to the tailnet address -> restart'
+        if ($Controller) {
+            Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass',
+                '-File', $Controller, 'restart', '-Service', 'spice-api' -WindowStyle Hidden -Wait
+        } else {
+            Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
+                Where-Object { $_.CommandLine -match 'spice\s+serve' } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+            $down += 'spice-api'
+        }
+    }
+}
 if ($watchTunnel -and -not (Test-Tunnel)) { $down += 'spice-tunnel' }
 
 if (-not $down) {
