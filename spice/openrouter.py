@@ -221,7 +221,9 @@ def generate(system_prompt: str, user_message: str, model: str,
             {'role': 'user', 'content': user_message},
         ],
         'temperature': 0.8,   # recipes should vary between asks; the schema holds the shape
-        'max_tokens': 4000,
+        # Covers hidden reasoning as well as the JSON. At 4000, reasoning of
+        # 2000-3600 tokens cut recipes off mid-object, and each retry added ~30s.
+        'max_tokens': 12000,
     }
 
     attempts = [
