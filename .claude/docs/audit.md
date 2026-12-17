@@ -4,7 +4,7 @@ The original chat-project instructions and its "memory" were identical; the only
 changed was two lines in a rated-recipes table.
 
 **This records the ORIGINAL instructions and what was decided. It is not the live spec:** where a
-number here disagrees with `CLAUDE.md`, `prompt.md` or the tests, those win.
+number here disagrees with `AGENTS.md`, `prompt.md` or the tests, those win.
 
 **[built]** = fixed in the app. **[your call]** = needs a decision.
 

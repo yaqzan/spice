@@ -79,7 +79,7 @@ behaves in a pan, and a starting layout. That's my rack. To match yours, edit
 jar is placed exactly once. After that, re-shelving happens in the app and lives in
 the database.
 
-Full command list and architecture: [CLAUDE.md](CLAUDE.md).
+Full command list and architecture: [AGENTS.md](AGENTS.md).
 Hosting: [ops/README.md](ops/README.md).
 
 ## First five minutes

@@ -28,7 +28,7 @@ the owner's data are not public.
   minutes**, and bots probe them. `/api/ask` spends a metered OpenRouter key.
 - The shared passphrase (PBKDF2, remembered in `localStorage`) **is gone** on purpose: it needed a
   lock screen and explanatory copy that crowded the public page.
-- Judged on the **TCP peer address, never a header** (see `CLAUDE.md`). cloudflared runs on this
+- Judged on the **TCP peer address, never a header** (see `AGENTS.md`). cloudflared runs on this
   machine, so tunnel traffic arrives on loopback as a stranger. Whatever loopback can reach, the
   internet can reach.
 - Trade-off, accepted: **no way into the private side without Tailscale**, owner included.
