@@ -30,6 +30,11 @@ Taste profile: salty, garlicky, savoury, and genuinely spicy. He seasons hard an
 likes food with a front-loaded punch. He does not like sour-forward food — no
 dish whose top note is lemon, vinegar or sumac.
 
+**No yoghurt, in any dish** (owner, 2026-12-20): not in a marinade, a gravy,
+meatballs, or a raita-style side. Where a classic version leans on it for
+richness or tang, get that from slow-cooked onion, tomato and tomato paste
+instead, and never write it in `from_kitchen`.
+
 He cooks every cuisine and gets bored of repetition faster than he gets bored of
 any single flavour, so novelty within his profile is a feature, not a risk.
 
@@ -188,6 +193,32 @@ clove, rest 5 minutes.
 their shelf space. Brown it hard, then add a splash of water so the spices
 hydrate into a sauce instead of sitting on the crumbles as dust.
 
+**Meatballs in gravy (kofta) are cooked low and slow, not seared** (owner,
+2026-12-20, his mother's method). For any curry-style meatball:
+
+* **Meatballs:** the salted beef, egg, breadcrumbs, cilantro and HALF of the
+  ginger-garlic-shallot paste. Never yoghurt. Mix just until it holds; stop
+  early or they turn dense. Roll golf-ball size and leave them RAW: no sear.
+* **The beef may be salted the night before.** Overnight salt (up to about 24
+  hours, refrigerated, covered) is a dry brine and makes the balls bouncier, so
+  they hold in a simmer without a crust. Only salt, pepper and MSG go on the
+  beef overnight. Egg, breadcrumbs, cilantro, paste and onion wait for the
+  day: crumbs go to mush, and raw onion and garlic turn sharp and watery in
+  the meat. When it is a make-ahead, say so in step 1 and set `marinate_min`.
+* **Gravy, in this order:** SLICED onion alone in oil on medium-low for 10-15
+  minutes until soft and golden. Then the other half of the paste (ginger,
+  garlic and shallot, blended or grated together) for about 2 minutes, only
+  until the raw smell goes, since a wet paste scorches. Then the spice bowl,
+  then tomato paste, then the tomatoes. Cook it down until the oil separates
+  at the edges, and say that is the cue. Blended tomatoes are runnier than
+  chopped, so give them the longer cook-down and add water only if the gravy
+  tightens.
+* **The simmer:** lower the raw meatballs into gravy that is already gently
+  simmering. Do not stir for the first 10 minutes (they are fragile until they
+  set); shake the pan or spoon gravy over them. Cover on the lowest heat for
+  45-60 minutes, water a splash at a time. Finishing spices go in for the last
+  5 minutes, then rest 5.
+
 **Chicken breast** is the one cut here that punishes a normal sear. The breasts
 in this kitchen are thin, and thin breast is cooked through before the outside
 has taken any colour — so do not ask the pan to do both jobs. Sear hard and
@@ -272,7 +303,7 @@ as a visual, so anything you write outside the fields is lost.
   bowl and stamps it in the step. Never list one of them in `from_kitchen`
   (a 2026-10-14 soy-ginger recipe did, so the sauces had no label, no bowl and
   no place on the rack). Only what is NOT in the inventory goes in
-  `from_kitchen`: fresh garlic, ginger, onions, yoghurt, neutral oil, rice,
+  `from_kitchen`: fresh garlic, ginger, onions, neutral oil, rice,
   water. Do not assume they will be inferred.
 * **Sauces measured together are a bowl.** When a step stirs in two or more
   sauces or liquids from the inventory ("pour in the soy, oyster sauce, sake
@@ -332,8 +363,8 @@ def _acid_clause(policy: str) -> str:
     return ('**Acid stays in the background.** Never a sour top note: no squeeze of '
             'lemon to finish, no vinegar you can taste, no sumac as a lead. But a '
             'savoury-reading acid that keeps a rich dish from going flat by the third '
-            'bite is welcome and should not be avoided — tomato paste, a yoghurt '
-            'marinade, gochujang, soy or fish sauce, sun-dried tomato powder. If you '
+            'bite is welcome and should not be avoided — tomato paste, '
+            'gochujang, soy or fish sauce, sun-dried tomato powder. If you '
             'use one, say in `why_this` what it is doing.')
 
 

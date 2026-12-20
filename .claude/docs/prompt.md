@@ -242,6 +242,19 @@ overshoot than a pan. No internal temperature target: the owner doesn't probe,
 these breasts are thin, and a probe in a thin cutlet reads the pan as much as
 the meat. Cue: opaque, springy, juices clear.
 
+**No yoghurt, anywhere** (owner, 2026-12-20). The first Pakistani kofta (recipe 48) put it in the
+gravy; he never uses it, in meatballs or gravy or marinade. Banned in `COOK_PROFILE`, dropped from the
+`from_kitchen` examples and the background-acid list. Tang and body come from slow onion, tomato and
+tomato paste. Not enforced in code: a model that ignores the rule still saves the recipe.
+
+**Kofta (meatballs in gravy) are low and slow, never seared** (owner, 2026-12-20, his mother's way).
+`PROTEIN_RULES`: raw meatballs, sliced onion cooked alone first, ginger-garlic-shallot paste split
+half in the balls and half in the gravy, tomatoes cooked until the oil separates, balls lowered into
+a simmer and left alone 10 min, 45-60 min covered on the lowest heat. The sear-then-12-min version
+of recipe 48 was rejected: it gave firm balls and a thin gravy. Beef may be salted overnight (bouncier
+balls that survive a no-sear simmer); only salt, pepper and MSG that early, since crumbs go to mush
+and raw onion/garlic go sharp and watery in meat overnight.
+
 **MSG buys no salt reduction — settled by a dish, not by taste.** The Jul 4
 stir-fry had salt cut from 1 to 3/4 tsp/lb specifically because MSG was in it,
 landed at 0.99%, came out underseasoned; every dish after it went to the full

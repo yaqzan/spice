@@ -188,7 +188,7 @@ SPICES: tuple = (
     Spice('zaatar', "Za'atar", ('zaatar', "za'atar", 'zatar'),
           'blend', 'garnish', True, 0, '#6f7a3a',
           'Contains sumac (sour) and sesame (burns). A finishing sprinkle on '
-          'yoghurt, bread or cooked meat — never a cooking spice here.'),
+          'bread or cooked meat — never a cooking spice here.'),
     Spice('sumac', 'Sumac', ('sumaq', 'summaq', 'ground sumac'),
           'ground', 'garnish', False, 0, '#7d2b26',
           'THE sour one, and this kitchen does not want sour top notes — so it '
