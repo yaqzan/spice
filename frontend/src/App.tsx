@@ -30,9 +30,10 @@ function Shell() {
           {/* The front door changes depending on who is knocking: the owner gets
               the ask box, everyone else gets the shop window. */}
           <Route path="/" element={authed ? <AskPage /> : <DemoPage />} />
-          <Route path="/recipe/:id" element={<RecipePage />} />
+          <Route path="/recipe/:ref" element={<RecipePage />} />
           <Route path="/rack" element={<RackPage />} />
           <Route path="/cookbook" element={<HistoryPage />} />
+          <Route path="/cookbook/:item" element={<HistoryPage />} />
           <Route path="/cooked" element={<Navigate to="/cookbook" replace />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>

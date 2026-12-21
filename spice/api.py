@@ -15,7 +15,7 @@ import time
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
 
-from . import auth, config, db, openrouter, rack, recipes, schema, themes
+from . import auth, config, db, items, openrouter, rack, recipes, schema, themes
 
 VERSION = '1.0.0'
 
@@ -38,9 +38,9 @@ PUBLIC_ENDPOINTS = frozenset({
     '/api/demo',            # a frozen example recipe, costs nothing to serve
     '/api/recipes',         # the cookbook, read-only
 })
-# `/api/recipes/<id>` -- one cookbook entry. GET only, like the rest of the list;
-# the `/rate` and `/archive` sub-routes do not match and stay private.
-PUBLIC_RECIPE = re.compile(r'^/api/recipes/\d+$')
+# `/api/recipes/<id or slug>` -- one cookbook entry. GET only, like the rest of
+# the list; the `/rate` and `/archive` sub-routes do not match and stay private.
+PUBLIC_RECIPE = re.compile(r'^/api/recipes/[a-z0-9-]+$')
 
 
 def create_app():
@@ -237,16 +237,24 @@ def create_app():
             return jsonify({'error': 'limit must be a number'}), 400
         rated_only = request.args.get('rated') == '1'
         rows = db.history(limit=limit, rated_only=rated_only)
-        if not authed():
-            for row in rows:
+        for row in rows:
+            row['item'] = items.classify(row['protein'], row['title'])
+            if not authed():
                 row['notes'] = None      # rating notes are the owner's, scores are not
         return jsonify({'recipes': rows})
 
-    @app.get('/api/recipes/<int:recipe_id>')
-    def get_recipe(recipe_id):
-        row = db.recipe(recipe_id)
+    @app.get('/api/recipes/<ref>')
+    def get_recipe(ref):
+        # A number is the id (old links and the vault reminders), else the slug.
+        recipe_id = int(ref) if re.fullmatch(r'[0-9]{1,12}', ref) else db.recipe_id_for_slug(ref)
+        row = db.recipe(recipe_id) if recipe_id is not None else None
         if not row:
             return jsonify({'error': 'no such recipe'}), 404
+        row['item'] = items.classify(row['protein'], row['title'])
+        # The public address even when the owner is browsing over the tailnet,
+        # whose own URL would be useless to whoever he sends it to.
+        origin = config.PUBLIC_ORIGIN.rstrip('/')
+        row['share_url'] = f"{origin}/recipe/{row['slug']}" if origin else None
         if row['rating'] and not authed():
             row['rating']['notes'] = ''
         factor = request.args.get('scale')

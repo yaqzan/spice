@@ -365,6 +365,28 @@ export function RecipeCard({ payload, rack, onRate, rated, onDials }: Props) {
 
   const [tapped, setTapped] = useState<Jar | null>(null)
 
+  // A dish logged from memory (`spice log`) is a name, a cuisine and a note: no
+  // times, salt or method to draw, and reaching for them blanks the page.
+  if (!payload.times) {
+    return (
+      <article className="recipe">
+        <header className="recipe-head">
+          <h2>{payload.title}</h2>
+          {payload.cuisine && (
+            <div className="recipe-chips"><Chip tone="cuisine">{payload.cuisine}</Chip></div>
+          )}
+          {payload.why_this && <p className="why">{payload.why_this}</p>}
+          <p className="muted small">Logged from memory, so there is no method saved.</p>
+        </header>
+        {onRate && (
+          <button className="primary rate-cta" onClick={onRate}>
+            {rated ? 'Update your rating' : 'Rate it once you have eaten'}
+          </button>
+        )}
+      </article>
+    )
+  }
+
   return (
     <article className="recipe">
       <header className="recipe-head">

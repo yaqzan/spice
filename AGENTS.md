@@ -44,6 +44,9 @@ loopback, so it opens the spend to the internet.
   vs Diamond Crystal 2.8 g/tsp: mixing them up by volume is a 2x error. The salt jar label reads
   the same setting.
 - **The card speaks to the cook in second person.**
+- **A recipe's slug is a link already sent: never change or reuse it** (`db._ensure_slugs` fills
+  blanks only). `/recipe/<id>` keeps working (vault reminders).
+- **Cookbook items (`/cookbook/<item>`) come from `items.py`, at read time**, never stored.
 - **A tailnet peer address is the only credential, judged on the TCP socket, never a header**
   (`X-Forwarded-For` is forgeable via the public tunnel). Bind loopback + tailnet address, never
   `0.0.0.0`. Don't bring back a shared code.
@@ -69,6 +72,7 @@ SQLite -> `api.py` -> SVG rack + recipe card.
 | Module | Owns |
 |---|---|
 | `rack.py` | Registry: names, aliases, handling rules, default shelf |
+| `items.py`, `slugs.py` | Protein -> cookbook item; shareable URL names |
 | `schema.py` | JSON contract, name resolution, units |
 | `prompt.py` | System prompt, built from live state |
 | `db.py` | Layout, stock, recipes, ratings, spend ledger |

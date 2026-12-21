@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAccess } from '../access'
 import type { HistoryRow } from '../types'
@@ -42,7 +42,53 @@ const matches = (row: HistoryRow, needle: string) =>
   [row.title, row.cuisine, row.protein, row.query, row.notes]
     .some((field) => field?.toLowerCase().includes(needle))
 
+/** One tile per protein, the most cooked first. */
+function itemTiles(rows: HistoryRow[]) {
+  const tiles = new Map<string, { slug: string; label: string; count: number; best: number | null }>()
+  for (const row of rows) {
+    const tile = tiles.get(row.item.slug)
+      ?? { ...row.item, count: 0, best: null as number | null }
+    tile.count += 1
+    if (row.overall !== null) tile.best = Math.max(tile.best ?? 0, row.overall)
+    tiles.set(tile.slug, tile)
+  }
+  return [...tiles.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+}
+
+function DishList({ rows }: { rows: HistoryRow[] }) {
+  return (
+    <ul className="history">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <Link to={`/recipe/${row.slug}`}>
+            <span className="history-main">
+              <strong>{row.title}</strong>
+              <em>{[row.cuisine, row.item.label].filter(Boolean).join(' · ')}</em>
+            </span>
+            <span className="history-side">
+              {row.overall !== null
+                ? <b className={`score s${Math.round(row.overall / 2)}`}>{row.overall}</b>
+                : <b className="score unrated">–</b>}
+              <em>
+                {[SALT_TAGS[row.salt_delta ?? 0], HEAT_TAGS[row.heat_delta ?? 0]]
+                  .filter(Boolean).join(', ')}
+              </em>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** `/cookbook` is the shelf of proteins; `/cookbook/<item>` (or `/all`) lists
+ *  dishes. Keyed so one page's filters do not follow you to the next. */
 export function HistoryPage() {
+  const { item } = useParams()
+  return <Cookbook key={item ?? ''} item={item} />
+}
+
+function Cookbook({ item }: { item?: string }) {
   const { authed } = useAccess()
   const [rows, setRows] = useState<HistoryRow[] | null>(null)
   const [search, setSearch] = useState('')
@@ -54,15 +100,21 @@ export function HistoryPage() {
     api.recipes(500).then((r) => setRows(r.recipes)).catch(() => setRows([]))
   }, [])
 
+  // Everything on this page: one protein's dishes, or the whole book.
+  const scope = useMemo(
+    () => (rows ?? []).filter((r) => !item || item === 'all' || r.item.slug === item),
+    [rows, item],
+  )
+
   const cuisines = useMemo(
-    () => [...new Set((rows ?? []).map((r) => r.cuisine).filter(Boolean) as string[])]
+    () => [...new Set(scope.map((r) => r.cuisine).filter(Boolean) as string[])]
       .sort((a, b) => a.localeCompare(b)),
-    [rows],
+    [scope],
   )
 
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase()
-    return (rows ?? [])
+    return scope
       .filter((r) => !cuisine || r.cuisine === cuisine)
       .filter((r) => {
         if (show === 'great') return (r.overall ?? 0) >= 8
@@ -72,7 +124,7 @@ export function HistoryPage() {
       })
       .filter((r) => !needle || matches(r, needle))
       .sort(SORTERS[sort])
-  }, [rows, search, cuisine, show, sort])
+  }, [scope, search, cuisine, show, sort])
 
   if (!rows) return <div className="page"><p className="muted">Loading…</p></div>
   if (!rows.length) {
@@ -84,22 +136,58 @@ export function HistoryPage() {
     )
   }
 
-  const unrated = rows.filter((r) => r.overall === null).length
+  const unrated = scope.filter((r) => r.overall === null).length
   const filtering = !!(search || cuisine || show !== 'all')
+
+  const searchBox = (
+    <input type="search" placeholder="Search dishes, cuisines, notes"
+           aria-label="Search the cookbook" value={search}
+           onChange={(e) => setSearch(e.target.value)} />
+  )
+
+  if (!item) {
+    return (
+      <div className="page history-page">
+        <h1>Cookbook</h1>
+        {authed && unrated > 0 && (
+          <p className="muted small">
+            {unrated} waiting on a rating — those are the ones doing nothing for you.
+          </p>
+        )}
+        <div className="history-controls">{searchBox}</div>
+        {search.trim() ? (
+          shown.length ? <DishList rows={shown} /> : <p className="muted">Nothing matches that.</p>
+        ) : (
+          <ul className="items">
+            {itemTiles(rows).map((tile) => (
+              <li key={tile.slug}>
+                <Link to={`/cookbook/${tile.slug}`}>
+                  <strong>{tile.label}</strong>
+                  <em>
+                    {tile.count} {tile.count === 1 ? 'dish' : 'dishes'}
+                    {tile.best !== null && ` · best ${tile.best}`}
+                  </em>
+                </Link>
+              </li>
+            ))}
+            <li className="items-all">
+              <Link to="/cookbook/all"><strong>All dishes</strong><em>{rows.length}</em></Link>
+            </li>
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  const heading = item === 'all' ? 'All dishes' : scope[0]?.item.label ?? 'Nothing here'
 
   return (
     <div className="page history-page">
-      <h1>Cookbook</h1>
-      {authed && unrated > 0 && (
-        <p className="muted small">
-          {unrated} waiting on a rating — those are the ones doing nothing for you.
-        </p>
-      )}
+      <Link className="crumb" to="/cookbook">‹ Cookbook</Link>
+      <h1>{heading}</h1>
 
       <div className="history-controls">
-        <input type="search" placeholder="Search dishes, cuisines, notes"
-               aria-label="Search the cookbook" value={search}
-               onChange={(e) => setSearch(e.target.value)} />
+        {searchBox}
         <div className="history-selects">
           <select aria-label="Cuisine" value={cuisine}
                   onChange={(e) => setCuisine(e.target.value)}>
@@ -122,32 +210,12 @@ export function HistoryPage() {
           ))}
         </div>
         <p className="muted small history-count">
-          {filtering ? `${shown.length} of ${rows.length}` : `${rows.length}`} dishes
+          {filtering ? `${shown.length} of ${scope.length}` : `${scope.length}`} dishes
         </p>
       </div>
 
       {!shown.length && <p className="muted">Nothing matches that.</p>}
-      <ul className="history">
-        {shown.map((row) => (
-          <li key={row.id}>
-            <Link to={`/recipe/${row.id}`}>
-              <span className="history-main">
-                <strong>{row.title}</strong>
-                <em>{[row.cuisine, row.protein].filter(Boolean).join(' · ')}</em>
-              </span>
-              <span className="history-side">
-                {row.overall !== null
-                  ? <b className={`score s${Math.round(row.overall / 2)}`}>{row.overall}</b>
-                  : <b className="score unrated">–</b>}
-                <em>
-                  {[SALT_TAGS[row.salt_delta ?? 0], HEAT_TAGS[row.heat_delta ?? 0]]
-                    .filter(Boolean).join(', ')}
-                </em>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <DishList rows={shown} />
     </div>
   )
 }

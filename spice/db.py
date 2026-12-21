@@ -24,6 +24,7 @@ import sqlite3
 import threading
 
 from . import config, rack, themes
+from .slugs import slugify
 
 SCHEMA_VERSION = 1
 
@@ -46,7 +47,8 @@ CREATE TABLE IF NOT EXISTS recipes (
     prompt_tokens INTEGER,
     output_tokens INTEGER,
     cost_usd      REAL,
-    archived      INTEGER NOT NULL DEFAULT 0
+    archived      INTEGER NOT NULL DEFAULT 0,
+    slug          TEXT                        -- its shareable URL, set once
 );
 
 CREATE INDEX IF NOT EXISTS idx_recipes_created ON recipes(created_at DESC);
@@ -233,9 +235,38 @@ def ensure_schema() -> None:
     conn = connect()
     conn.executescript(SCHEMA)
     conn.commit()
+    _ensure_slugs()
     _seed_layout()
     _seed_settings()
     _drop_retired_settings()
+
+
+def _ensure_slugs() -> None:
+    """Give every recipe a slug, adding the column on an older database.
+
+    Fills blanks only. A slug is a link somebody may already have been sent, so
+    it never changes, not even when the title does.
+    """
+    if 'slug' not in {r['name'] for r in query('PRAGMA table_info(recipes)')}:
+        execute('ALTER TABLE recipes ADD COLUMN slug TEXT')
+    # Here rather than in SCHEMA, which runs before the column exists.
+    execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_recipes_slug ON recipes(slug)')
+    for row in query('SELECT id, title FROM recipes WHERE slug IS NULL ORDER BY id'):
+        _assign_slug(row['id'], row['title'])
+
+
+def _assign_slug(recipe_id: int, title: str) -> None:
+    """`title`, then `title-2`, `title-3`: the unique index is the arbiter."""
+    base = slugify(title)
+    slug, n = base, 1
+    while True:
+        try:
+            execute('UPDATE recipes SET slug = ? WHERE id = ? AND slug IS NULL',
+                    (slug, recipe_id))
+            return
+        except sqlite3.IntegrityError:
+            n += 1
+            slug = f'{base}-{n}'
 
 
 def _seed_layout() -> None:
@@ -436,6 +467,7 @@ def save_recipe(payload: dict, meta: dict) -> int:
                    meta.get('prompt_tokens'), meta.get('output_tokens'),
                    meta.get('cost_usd')))
     recipe_id = cur.lastrowid
+    _assign_slug(recipe_id, payload.get('title', 'Untitled'))
 
     keys = {item['spice_key'] for item in payload.get('blend', []) if item.get('spice_key')}
     if keys:
@@ -488,6 +520,11 @@ def recipe(recipe_id: int):
     return out
 
 
+def recipe_id_for_slug(slug: str):
+    row = one('SELECT id FROM recipes WHERE slug = ?', (slug,))
+    return row['id'] if row else None
+
+
 def rating_for(recipe_id: int):
     row = one('SELECT * FROM ratings WHERE recipe_id = ? ORDER BY rated_at DESC LIMIT 1',
               (recipe_id,))
@@ -504,7 +541,7 @@ def rate(recipe_id: int, overall: int, salt_delta: int = 0, heat_delta: int = 0,
 
 
 def history(limit: int = 50, rated_only: bool = False) -> list:
-    sql = """SELECT r.id, r.created_at, r.query, r.title, r.protein, r.cuisine,
+    sql = """SELECT r.id, r.slug, r.created_at, r.query, r.title, r.protein, r.cuisine,
                     r.heat_level, r.archived,
                     g.overall, g.salt_delta, g.heat_delta, g.notes, g.would_repeat
              FROM recipes r

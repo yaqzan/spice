@@ -133,8 +133,15 @@ export type Rating = {
   rated_at: string
 }
 
+/** The protein a dish is listed under. Decided in spice/items.py. */
+export type Item = { slug: string; label: string }
+
 export type Recipe = {
   id: number
+  slug: string
+  item?: Item
+  /** The public address of this recipe; absent when none is configured. */
+  share_url?: string | null
   created_at: string
   query: string
   title: string
@@ -147,6 +154,8 @@ export type Recipe = {
 
 export type HistoryRow = {
   id: number
+  slug: string
+  item: Item
   created_at: string
   query: string
   title: string

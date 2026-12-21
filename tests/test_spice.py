@@ -12,7 +12,7 @@ import re
 
 import pytest
 
-from spice import db, prompt, rack, recipes, schema
+from spice import db, items, prompt, rack, recipes, schema, slugs
 
 
 @pytest.fixture(autouse=True)
@@ -1938,3 +1938,58 @@ def test_served_page_is_stamped_with_the_theme(public, tmp_path, monkeypatch):
     # A stale key from a removed theme falls back rather than drawing nothing.
     db.set_setting('theme', 'retired')
     assert 'data-theme="olive"' in public.get('/').get_data(as_text=True)
+
+
+# ── slugs and items ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('title, slug', [
+    ("Za'atar Chicken (first cook)", 'zaatar-chicken-first-cook'),
+    ('Jalapeño  &  Lime!', 'jalapeno-lime'),
+    ('48', 'recipe-48'),          # must not shadow /recipe/48, which is an id
+    ('🔥🔥', 'recipe'),
+])
+def test_slugify_edges(title, slug):
+    assert slugs.slugify(title) == slug
+
+
+def test_slugs_backfill_an_old_database_without_touching_it_again():
+    meta = {'query': 'x', 'model': 'test'}
+    first = db.save_recipe({'title': 'Beef Tibs'}, meta)
+    second = db.save_recipe({'title': 'Beef Tibs'}, meta)
+    db.execute('DROP INDEX idx_recipes_slug')
+    db.execute('ALTER TABLE recipes DROP COLUMN slug')
+
+    db.ensure_schema()
+    assert [db.recipe(i)['slug'] for i in (first, second)] == ['beef-tibs', 'beef-tibs-2']
+    # A link already sent must survive a renamed recipe and the next boot.
+    db.execute("UPDATE recipes SET title = 'Renamed' WHERE id = ?", (first,))
+    db.ensure_schema()
+    assert db.recipe(first)['slug'] == 'beef-tibs'
+    assert db.recipe(first)['payload']['title'] == 'Beef Tibs'
+
+
+@pytest.mark.parametrize('protein, title, item', [
+    ('Ground beef', '', 'ground-beef'),
+    ('cooked Italian-style beef meatballs', '', 'meatballs'),
+    ('thin chicken breast cutlets', '', 'chicken-breast'),
+    ('Boneless, skinless chicken thighs', '', 'chicken-thighs'),
+    ('Goat cubes', '', 'goat'),
+    ('chuck short ribs', '', 'beef-ribs'),
+    ('pork spare ribs', '', 'pork-ribs'),
+    ('', 'Hot Garlic Chicken Thighs with Rice', 'chicken-thighs'),
+    ('Paneer', '', 'paneer'),
+    (None, 'Mystery', 'other'),
+])
+def test_protein_wording_folds_onto_one_item(protein, title, item):
+    assert items.classify(protein, title)['slug'] == item
+
+
+def test_a_shared_slug_link_opens_for_a_stranger_and_changes_nothing(public):
+    recipe_id = db.save_recipe(schema.normalise(_payload()),
+                               {'query': 'x', 'model': 'test'})
+    slug = db.recipe(recipe_id)['slug']
+    by_slug = public.get(f'/api/recipes/{slug}')
+    assert by_slug.status_code == 200
+    assert by_slug.get_json()['id'] == recipe_id
+    assert public.get('/api/recipes/no-such-dish').status_code == 404
+    assert public.post(f'/api/recipes/{slug}', json={}).status_code == 401

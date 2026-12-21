@@ -56,7 +56,9 @@ export const api = {
     post<Recipe>('/ask', body),
 
   recipes: (limit = 50) => call<{ recipes: HistoryRow[] }>(`/recipes?limit=${limit}`),
-  recipe: (id: number, dials?: Dials) => call<Recipe>(`/recipes/${id}${dialQuery(dials)}`),
+  /** `ref` is a slug, or the numeric id older links carry. */
+  recipe: (ref: string, dials?: Dials) =>
+    call<Recipe>(`/recipes/${encodeURIComponent(ref)}${dialQuery(dials)}`),
   rate: (id: number, body: Record<string, unknown>) =>
     post<Recipe>(`/recipes/${id}/rate`, body),
 

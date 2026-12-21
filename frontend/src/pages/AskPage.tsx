@@ -23,7 +23,7 @@ export function AskPage() {
     setError('')
     try {
       const recipe = await api.ask({ query: value, portion_lb: portion, extra })
-      navigate(`/recipe/${recipe.id}`)
+      navigate(`/recipe/${recipe.slug}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.')
     } finally {
