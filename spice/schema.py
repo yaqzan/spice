@@ -480,6 +480,10 @@ def normalise(payload: dict, out_of_stock=None) -> dict:
     kept = []
     kitchen_in = payload.get('from_kitchen')
     for row in kitchen_in if isinstance(kitchen_in, list) else []:
+        # Some models write `ingredient` for `item`; the card reads only `item`
+        # and draws a blank page without it.
+        if isinstance(row, dict) and 'item' not in row and 'ingredient' in row:
+            row['item'] = row.pop('ingredient')
         spice = rack.resolve(str(row.get('item') or '')) if isinstance(row, dict) else None
         amount = str(row.get('amount') or '') if spice else ''
         if (spice and (spice.key in rack.FRIDGE_BY_KEY or spice.key in rack.STOVE_BY_KEY)

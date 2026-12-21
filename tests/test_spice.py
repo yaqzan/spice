@@ -1993,3 +1993,9 @@ def test_a_shared_slug_link_opens_for_a_stranger_and_changes_nothing(public):
     assert by_slug.get_json()['id'] == recipe_id
     assert public.get('/api/recipes/no-such-dish').status_code == 404
     assert public.post(f'/api/recipes/{slug}', json={}).status_code == 401
+
+
+def test_a_shopping_row_named_ingredient_is_read_as_item():
+    # Recipes 38 and 43 were saved this way and their pages came up blank.
+    out = schema.normalise(_payload(from_kitchen=[{'ingredient': 'lemon', 'amount': '1'}]))
+    assert {'item': 'lemon', 'amount': '1'} in out['from_kitchen']
