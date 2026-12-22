@@ -9,12 +9,14 @@ straight to that recipe.
 from __future__ import annotations
 
 import html as html_escape
+import os
 import re
 import threading
 import time
 
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
+from werkzeug.utils import safe_join
 
 from . import (auth, config, db, items, openrouter, photos, rack, recipes, schema,
                themes)
@@ -408,8 +410,10 @@ def create_app():
 
     @app.get('/<path:path>')
     def static_or_spa(path):
-        target = config.FRONTEND_DIST / path
-        if target.is_file():
+        # safe_join before any file check: on Windows a C:\ or \\host\share path would replace
+        # the base folder, and touching a share offers the account's password hash to that host.
+        target = safe_join(str(config.FRONTEND_DIST), path)
+        if target and os.path.isfile(target):
             return send_from_directory(config.FRONTEND_DIST, path)
         return _spa()
 

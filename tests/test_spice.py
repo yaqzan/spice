@@ -9,11 +9,13 @@ that is off by a brand (the food is inedible). Those get pinned here.
 from __future__ import annotations
 
 import io
+import os
 import re
+from pathlib import Path
 
 import pytest
 
-from spice import db, photos, prompt, rack, schema
+from spice import config, db, photos, prompt, rack, schema
 
 
 @pytest.fixture(autouse=True)
@@ -640,3 +642,23 @@ def test_strangers_can_see_a_photo_and_cannot_change_it(client, public, monkeypa
     assert client.delete(path).status_code == 200
     slow.close()
     assert public.get(path).status_code == 404
+
+
+def test_a_web_path_never_reaches_the_disk_outside_the_built_app(public, monkeypatch, tmp_path):
+    """Security, 2026-12-22: `/C:/...` or `/\\\\host\\share` replaced the base folder, so a visitor
+    could test for any file and make Windows offer its password hash to a share they own."""
+    dist = tmp_path / 'dist'
+    dist.mkdir()
+    (dist / 'index.html').write_text('app page')
+    (dist / 'app.js').write_text('asset')
+    outside = tmp_path / 'outside.txt'
+    outside.write_text('x')
+    monkeypatch.setattr(config, 'FRONTEND_DIST', dist)
+    checked = []
+    real = os.path.isfile
+    monkeypatch.setattr(os.path, 'isfile', lambda p: checked.append(str(p)) or real(p))
+    monkeypatch.setattr(Path, 'is_file', lambda self: checked.append(str(self)) or real(self))
+    for path in (outside.as_posix(), '%5C%5Chost.invalid%5Cshare%5Cx', '..%5Coutside.txt'):
+        assert public.get('/' + path).data == b'app page', path
+    assert [p for p in checked if 'outside' in p or 'host.invalid' in p] == []
+    assert public.get('/app.js').data == b'asset'
