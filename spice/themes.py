@@ -1,8 +1,8 @@
 """The colour schemes the owner can pick from Settings.
 
 This is the list of names; the colours themselves live only in
-frontend/src/styles.css as `[data-theme="<key>"]` blocks (a test checks every
-key here has one). The chosen key is the `theme` setting, and everyone sees it:
+frontend/src/styles.css as `[data-theme="<key>"]` blocks, one
+per key here. The chosen key is the `theme` setting, and everyone sees it:
 the owner's pick is the site's look, not a per-browser preference.
 """
 

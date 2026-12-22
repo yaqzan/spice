@@ -9,7 +9,7 @@ Both live in the URL (`?serves=4&heat=mild`, `useDials.ts`), so reload and share
   `recipes.view()` -> `schema.adjust()` -> `decorate()`. The spoon rounding is in `schema.py`;
   a TypeScript copy would drift. The frontend only says which notch.
 - **Always from the stored numbers**, never from the last view, so a dial turned up and back lands
-  exactly where it began (test: `test_a_dial_turned_and_returned_lands_where_it_started`).
+  exactly where it began.
 - `payload.scaling` always comes back (`serves`, `base_serves`, `heat`, `base_heat`, `heat_dial`,
   `changed`), so the controls render from the server.
 - `servings` is written into the payload at generation. Recipes saved before that start the dial at

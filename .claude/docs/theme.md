@@ -3,8 +3,8 @@
 - **One site-wide theme**, the `theme` setting. The owner picks it in Settings (tailnet only);
   every visitor sees it. Not a per-browser preference, so no localStorage.
 - **Names live in `spice/themes.py`, colours only in `styles.css`** as `[data-theme="<key>"]`
-  blocks. Default `olive` is also `:root`, so an unstamped page draws the default. A test fails
-  if a key has no block.
+  blocks. Default `olive` is also `:root`, so an unstamped page draws the default. Every
+  key needs its block.
 - **Stamped server-side**: `api._spa()` writes `data-theme` onto `<html>` in the served
   `index.html` (`Cache-Control: no-cache`), so first paint is already right. `theme.ts`
   re-applies it after `/api/health` (Vite dev serves the page unstamped) and on a Settings change,
