@@ -45,11 +45,14 @@ def mark(payload: dict) -> None:
         step.pop('pan_note', None)
     if payload['pan_kind'] != CAST_IRON:
         return
+    been_hot = False
     for step in steps:
-        title = str(step.get('title') or '')
-        text = f"{title} {step.get('body') or ''}"
-        # Rice goes in its own saucepan.
-        if (step.get('heat') in ('low', 'medium_low') and 'rice' not in title.lower()
+        heat = step.get('heat')
+        been_hot = been_hot or heat in ('medium', 'medium_high', 'high')
+        text = f"{step.get('title') or ''} {step.get('body') or ''}"
+        # Only a pan that has already been hot can run away with a simmer, and a
+        # saucepan is not this pan.
+        if (been_hot and heat in ('low', 'medium_low') and 'saucepan' not in text.lower()
                 and re.search(r'simmer|braise', text, re.IGNORECASE)):
             said = f"{step.get('body') or ''} {step.get('watch_for') or ''}"
             if not re.search(r'cast.?iron', said, re.IGNORECASE):

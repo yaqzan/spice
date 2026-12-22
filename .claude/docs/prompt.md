@@ -339,6 +339,10 @@ shouldn't cost a recipe.
 **The model must support structured output.** Picking one that doesn't is the
 fastest route to a blank screen; `/api/models` flags which ones do.
 
+The `pan` field's description names the kitchen's two pans (cast iron skillet, carbon steel wok),
+allows another pot only when neither can do the dish, and bans reasons and lids: the card draws the
+pan from it (`pans.py`), and the owner called the old sentence redundant (2026-12-21).
+
 ## Debugging
 
 `python -m spice prompt` prints exactly what gets sent. If a recipe comes back

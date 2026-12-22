@@ -11,7 +11,7 @@ from __future__ import annotations
 import io
 import time
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageCms, ImageOps
 
 from . import config
 
@@ -38,10 +38,33 @@ def url(recipe_id: int) -> str | None:
     return f'/api/recipes/{int(recipe_id)}/photo?v={stamp}'
 
 
+def read(recipe_id: int, thumb: bool = False) -> bytes | None:
+    """The whole file at once, so no download holds it open: Windows will not
+    rename an open file, and a slow stranger must not block taking one down."""
+    try:
+        return (folder() / filename(recipe_id, thumb)).read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _srgb(image):
+    """Convert out of the camera's colour profile (iPhones shoot Display P3)
+    before it is dropped, or the picture comes out dull."""
+    profile = image.info.get('icc_profile')
+    if profile:
+        try:
+            return ImageCms.profileToProfile(
+                image, ImageCms.ImageCmsProfile(io.BytesIO(profile)),
+                ImageCms.createProfile('sRGB'), outputMode='RGB')
+        except (ImageCms.PyCMSError, OSError, ValueError):
+            pass    # a profile that does not fit its pixels: keep them as they are
+    return image.convert('RGB')
+
+
 def save(recipe_id: int, data: bytes) -> None:
     try:
         with Image.open(io.BytesIO(data), formats=('JPEG', 'PNG', 'WEBP')) as source:
-            upright = ImageOps.exif_transpose(source).convert('RGB')
+            upright = _srgb(ImageOps.exif_transpose(source))
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
         raise ValueError('That is not a JPEG, PNG or WebP photo.') from exc
 

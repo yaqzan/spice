@@ -295,11 +295,12 @@ def create_app():
     @app.get('/api/recipes/<ref>/photo')
     def get_photo(ref):
         row = find_recipe(ref)
-        if not row or not photos.url(row['id']):
+        data = photos.read(row['id'], request.args.get('size') == 'thumb') if row else None
+        if data is None:
             return jsonify({'error': 'no photo'}), 404
-        thumb = request.args.get('size') == 'thumb'
-        return send_from_directory(photos.folder(), photos.filename(row['id'], thumb),
-                                   max_age=86400)
+        response = app.response_class(data, mimetype='image/jpeg')
+        response.headers['Cache-Control'] = 'public, max-age=86400'
+        return response
 
     @app.post('/api/recipes/<int:recipe_id>/photo')
     def set_photo(recipe_id):

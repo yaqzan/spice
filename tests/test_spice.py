@@ -2030,6 +2030,12 @@ def test_the_cast_iron_note_sits_on_one_simmer_step_and_is_not_said_twice():
     pans.mark(payload)
     assert [s.get('pan_note') for s in payload['steps']] == [None, None, pans.CAST_IRON_NOTE, None]
 
+    one_pan = {'pan': 'cast iron skillet',
+               'steps': [{'title': 'Brown the beef', 'heat': 'high', 'body': ''},
+                         {'title': 'Simmer the rice', 'heat': 'low', 'body': 'Stir in the rice.'}]}
+    pans.mark(one_pan)
+    assert one_pan['steps'][1]['pan_note'] == pans.CAST_IRON_NOTE
+
     said = {'pan': 'cast iron skillet', 'steps': steps('Cast iron holds heat.')}
     pans.mark(said)
     assert not any('pan_note' in s for s in said['steps'])
@@ -2096,5 +2102,8 @@ def test_strangers_can_see_a_photo_and_cannot_change_it(client, public, monkeypa
         page = public.get('/recipe/lamb-stew').get_data(as_text=True)
         assert f'content="https://example.test{path}?v=' in page
 
+    # A stranger still downloading must not stop the owner taking it down.
+    slow = public.get(path, buffered=False)
     assert client.delete(path).status_code == 200
+    slow.close()
     assert public.get(path).status_code == 404
