@@ -44,12 +44,10 @@ const matches = (row: HistoryRow, needle: string) =>
 
 /** One tile per protein, the most cooked first. */
 function itemTiles(rows: HistoryRow[]) {
-  const tiles = new Map<string, { slug: string; label: string; count: number; best: number | null }>()
+  const tiles = new Map<string, { slug: string; label: string; count: number }>()
   for (const row of rows) {
-    const tile = tiles.get(row.item.slug)
-      ?? { ...row.item, count: 0, best: null as number | null }
+    const tile = tiles.get(row.item.slug) ?? { ...row.item, count: 0 }
     tile.count += 1
-    if (row.overall !== null) tile.best = Math.max(tile.best ?? 0, row.overall)
     tiles.set(tile.slug, tile)
   }
   return [...tiles.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
@@ -61,6 +59,7 @@ function DishList({ rows }: { rows: HistoryRow[] }) {
       {rows.map((row) => (
         <li key={row.id}>
           <Link to={`/recipe/${row.slug}`}>
+            {row.photo && <img className="history-thumb" src={`${row.photo}&size=thumb`} alt="" loading="lazy" />}
             <span className="history-main">
               <strong>{row.title}</strong>
               <em>{[row.cuisine, row.item.label].filter(Boolean).join(' · ')}</em>
@@ -163,10 +162,7 @@ function Cookbook({ item }: { item?: string }) {
               <li key={tile.slug}>
                 <Link to={`/cookbook/${tile.slug}`}>
                   <strong>{tile.label}</strong>
-                  <em>
-                    {tile.count} {tile.count === 1 ? 'dish' : 'dishes'}
-                    {tile.best !== null && ` · best ${tile.best}`}
-                  </em>
+                  <em>{tile.count} {tile.count === 1 ? 'dish' : 'dishes'}</em>
                 </Link>
               </li>
             ))}

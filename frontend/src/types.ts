@@ -62,6 +62,7 @@ export type BlendGroup = {
 }
 
 export type Step = {
+  pan_note?: string
   n: number
   title: string
   body: string
@@ -110,6 +111,9 @@ export type RecipePayload = {
   /** How hot the dish is meant to be; the heat dial starts here. */
   spice_level?: HeatLevel
   pan: string
+  /** Added on the way out by spice/pans.py. */
+  pan_kind?: 'cast_iron' | 'wok' | null
+  pan_name?: string
   times: { prep_min: number; marinate_min: number; cook_min: number; total_min: number }
   blend: BlendItem[]
   blend_groups: BlendGroup[]
@@ -142,6 +146,8 @@ export type Recipe = {
   item?: Item
   /** The public address of this recipe; absent when none is configured. */
   share_url?: string | null
+  /** The cook's own picture of it, when one has been added. */
+  photo?: string | null
   created_at: string
   query: string
   title: string
@@ -156,6 +162,7 @@ export type HistoryRow = {
   id: number
   slug: string
   item: Item
+  photo: string | null
   created_at: string
   query: string
   title: string

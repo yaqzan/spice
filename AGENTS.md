@@ -47,6 +47,11 @@ loopback, so it opens the spend to the internet.
 - **A recipe's slug is a link already sent: never change or reuse it** (`db._ensure_slugs` fills
   blanks only). `/recipe/<id>` keeps working (vault reminders).
 - **Cookbook items (`/cookbook/<item>`) come from `items.py`, at read time**, never stored.
+- **The pan drawn on a card comes from `pans.py`, at read time**: cast iron or wok (the kitchen's
+  two), else the pot's name. No lid, no reasons on the card; a lid belongs in the step.
+- **Photos are public once added.** `photos.py` redraws every upload so no location data survives,
+  and moves replaced or removed ones to `data/photos/old/`. Upload is raw image bytes, never a form
+  (a form post needs no preflight, so any web page could send it from the owner's phone).
 - **A tailnet peer address is the only credential, judged on the TCP socket, never a header**
   (`X-Forwarded-For` is forgeable via the public tunnel). Bind loopback + tailnet address, never
   `0.0.0.0`. Don't bring back a shared code.
@@ -73,6 +78,7 @@ SQLite -> `api.py` -> SVG rack + recipe card.
 |---|---|
 | `rack.py` | Registry: names, aliases, handling rules, default shelf |
 | `items.py`, `slugs.py` | Protein -> cookbook item; shareable URL names |
+| `pans.py`, `photos.py` | Which pan a card draws; dish pictures and their files |
 | `schema.py` | JSON contract, name resolution, units |
 | `prompt.py` | System prompt, built from live state |
 | `db.py` | Layout, stock, recipes, ratings, spend ledger |

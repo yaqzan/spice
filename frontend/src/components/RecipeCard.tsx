@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Amount, SnapAmount } from './Amount'
+import { Pan } from './Pan'
 import { FullRack } from './SpiceRack'
 import { mentioned, StepText } from './StepText'
 import type { Stamp } from './StepText'
@@ -326,6 +327,7 @@ function StepRow({ step, groups, stamps, allow }: {
           {bowls.map((bowl) => <StepBowl key={bowl.bowl} bowl={bowl} />)}
         </ul>
       )}
+      {step.pan_note && <p className="step-pan">{step.pan_note}</p>}
       {step.watch_for && <p className="step-watch"><span>Watch for</span> {step.watch_for}</p>}
     </li>
   )
@@ -402,6 +404,8 @@ export function RecipeCard({ payload, rack, onRate, rated, onDials }: Props) {
         {payload.why_this && <p className="why">{payload.why_this}</p>}
         {onDials && payload.scaling && <DialBar scaling={payload.scaling} onChange={onDials} />}
       </header>
+
+      <Pan payload={payload} />
 
       {payload.warnings?.length > 0 && (
         <ul className="warnings">
@@ -483,7 +487,6 @@ export function RecipeCard({ payload, rack, onRate, rated, onDials }: Props) {
 
       <section className="panel">
         <h3>Method</h3>
-        {payload.pan && <p className="pan">{payload.pan}</p>}
         <ol className="steps">
           {payload.steps.map((step, index) => (
             <StepRow key={step.n} step={step} groups={payload.blend_groups ?? []}

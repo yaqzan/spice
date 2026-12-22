@@ -8,6 +8,7 @@ straight to that recipe.
 
 from __future__ import annotations
 
+import html as html_escape
 import re
 import threading
 import time
@@ -15,7 +16,8 @@ import time
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.serving import make_server
 
-from . import auth, config, db, items, openrouter, rack, recipes, schema, themes
+from . import (auth, config, db, items, openrouter, photos, rack, recipes, schema,
+               themes)
 
 VERSION = '1.0.0'
 
@@ -41,11 +43,19 @@ PUBLIC_ENDPOINTS = frozenset({
 # `/api/recipes/<id or slug>` -- one cookbook entry. GET only, like the rest of
 # the list; the `/rate` and `/archive` sub-routes do not match and stay private.
 PUBLIC_RECIPE = re.compile(r'^/api/recipes/[a-z0-9-]+$')
+# And its picture, so a shared link shows the dish. HEAD too: link previewers ask.
+PUBLIC_PHOTO = re.compile(r'^/api/recipes/[a-z0-9-]+/photo$')
 
 
 def create_app():
     db.ensure_schema()
     app = Flask(__name__, static_folder=None)
+    app.config['MAX_CONTENT_LENGTH'] = photos.MAX_BYTES
+
+    def find_recipe(ref: str):
+        # A number is the id (old links and the vault reminders), else the slug.
+        recipe_id = int(ref) if re.fullmatch(r'[0-9]{1,12}', ref) else db.recipe_id_for_slug(ref)
+        return db.recipe(recipe_id) if recipe_id is not None else None
 
     def authed() -> bool:
         """True only for a tailnet peer (or an explicitly opened dev server).
@@ -75,6 +85,8 @@ def create_app():
             return None
         if request.method == 'GET' and (path in PUBLIC_ENDPOINTS
                                         or PUBLIC_RECIPE.match(path)):
+            return None
+        if request.method in ('GET', 'HEAD') and PUBLIC_PHOTO.match(path):
             return None
         if authed():
             return None
@@ -239,18 +251,18 @@ def create_app():
         rows = db.history(limit=limit, rated_only=rated_only)
         for row in rows:
             row['item'] = items.classify(row['protein'], row['title'])
+            row['photo'] = photos.url(row['id'])
             if not authed():
                 row['notes'] = None      # rating notes are the owner's, scores are not
         return jsonify({'recipes': rows})
 
     @app.get('/api/recipes/<ref>')
     def get_recipe(ref):
-        # A number is the id (old links and the vault reminders), else the slug.
-        recipe_id = int(ref) if re.fullmatch(r'[0-9]{1,12}', ref) else db.recipe_id_for_slug(ref)
-        row = db.recipe(recipe_id) if recipe_id is not None else None
+        row = find_recipe(ref)
         if not row:
             return jsonify({'error': 'no such recipe'}), 404
         row['item'] = items.classify(row['protein'], row['title'])
+        row['photo'] = photos.url(row['id'])
         # The public address even when the owner is browsing over the tailnet,
         # whose own URL would be useless to whoever he sends it to.
         origin = config.PUBLIC_ORIGIN.rstrip('/')
@@ -277,6 +289,36 @@ def create_app():
             row['payload'] = recipes.view(row['payload'], request.args.get('serves'),
                                           request.args.get('heat'))
         return jsonify(row)
+
+    # ── the picture ──────────────────────────────────────────────────────────
+
+    @app.get('/api/recipes/<ref>/photo')
+    def get_photo(ref):
+        row = find_recipe(ref)
+        if not row or not photos.url(row['id']):
+            return jsonify({'error': 'no photo'}), 404
+        thumb = request.args.get('size') == 'thumb'
+        return send_from_directory(photos.folder(), photos.filename(row['id'], thumb),
+                                   max_age=86400)
+
+    @app.post('/api/recipes/<int:recipe_id>/photo')
+    def set_photo(recipe_id):
+        if not db.recipe(recipe_id):
+            return jsonify({'error': 'no such recipe'}), 404
+        # The bytes themselves, not a form. A form can be posted here by any web
+        # page the owner visits; an image content type has to pass a preflight.
+        if request.mimetype not in photos.TYPES:
+            return jsonify({'error': 'Use a JPEG, PNG or WebP photo.'}), 415
+        try:
+            photos.save(recipe_id, request.get_data())
+        except ValueError as exc:
+            return jsonify({'error': str(exc)}), 400
+        return jsonify({'photo': photos.url(recipe_id)})
+
+    @app.delete('/api/recipes/<int:recipe_id>/photo')
+    def delete_photo(recipe_id):
+        photos.remove(recipe_id)
+        return jsonify({'photo': None})
 
     @app.post('/api/recipes/<int:recipe_id>/rate')
     def rate_recipe(recipe_id):
@@ -370,6 +412,20 @@ def create_app():
             return send_from_directory(config.FRONTEND_DIST, path)
         return _spa()
 
+    def _preview_tags() -> str:
+        """Link-preview tags for a recipe that has a picture: chat apps read the
+        HTML and never run the script that draws the page."""
+        match = re.fullmatch(r'/recipe/([a-z0-9-]+)/?', request.path)
+        origin = config.PUBLIC_ORIGIN.rstrip('/')
+        row = find_recipe(match.group(1)) if match and origin else None
+        photo = photos.url(row['id']) if row else None
+        if not photo:
+            return ''
+        tags = (('og:title', row['title']), ('og:image', origin + photo),
+                ('og:url', f"{origin}/recipe/{row['slug']}"), ('twitter:card', 'summary_large_image'))
+        return ''.join(f'<meta property="{key}" content="{html_escape.escape(value)}">'
+                       for key, value in tags)
+
     def _spa():
         index_file = config.FRONTEND_DIST / 'index.html'
         if not index_file.is_file():
@@ -382,6 +438,7 @@ def create_app():
         theme = themes.current(db.setting('theme'))
         html = index_file.read_text(encoding='utf-8').replace(
             '<html lang="en">', f'<html lang="en" data-theme="{theme}">', 1)
+        html = html.replace('</head>', _preview_tags() + '</head>', 1)
         response = app.response_class(html, mimetype='text/html')
         response.headers['Cache-Control'] = 'no-cache'
         return response

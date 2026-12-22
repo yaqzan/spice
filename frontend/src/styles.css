@@ -412,7 +412,25 @@ textarea { resize: vertical; }
 .kitchen .off-rack span::after { content: ' — not on the rack';
                                  color: var(--warn); font-size: 11px; }
 
-.pan { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.pans { list-style: none; padding: 0; margin: 0 0 14px; display: flex; gap: 10px; }
+.pans li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+           padding: 10px 4px; border: 1px solid var(--line); border-radius: 12px;
+           font-size: 13px; color: var(--muted); }
+.pans svg { width: 96px; height: 69px; opacity: .3; }
+.pans .pan-rim { stroke: var(--line); stroke-width: 3; }
+.pans li.on { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.pans li.on svg { opacity: 1; }
+.pans li.on .pan-rim { stroke: var(--accent); }
+.pan-other { font-size: 14px; margin-bottom: 14px; }
+.step-pan { font-size: 13px; color: var(--warn); margin-bottom: 8px; }
+
+.dish-photo { display: block; width: 100%; max-height: 360px; object-fit: cover;
+              border-radius: var(--radius); margin-bottom: 10px; }
+.photo-actions { display: flex; gap: 18px; margin-bottom: 10px; font-size: 14px; }
+.photo-actions .link { cursor: pointer; padding: 8px 0; color: var(--accent); }
+/* Out of sight but still focusable, so the label works from a keyboard too. */
+.sr-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.history-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; }
 
 .steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
 .step { padding: 0 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }

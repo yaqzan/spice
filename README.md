@@ -70,6 +70,7 @@ Everything that's yours stays out of git:
 |---|---|
 | `data/spice.db` | shelf layout, stock, recipes, ratings, the spend ledger. Created on first run |
 | `data/openrouter.key` | your OpenRouter key |
+| `data/photos/` | your pictures of the dishes, public once added |
 | `.env` | optional settings: your public URL, a Markdown file for rating reminders. Copy `.env.example` |
 | `ops/cloudflared-config.yml`, `ops/Caddyfile` | your hosting, copied from the `.example` files |
 

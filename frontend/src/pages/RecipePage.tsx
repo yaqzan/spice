@@ -17,6 +17,7 @@ export function RecipePage() {
   const [error, setError] = useState('')
   // What the share button has to say: "copied", or the link to copy by hand.
   const [shared, setShared] = useState('')
+  const [photoError, setPhotoError] = useState('')
   const [dials, setDials] = useDials()
   // Taps on + land faster than responses; only the latest one may paint.
   const latest = useRef(0)
@@ -29,6 +30,7 @@ export function RecipePage() {
     if (!ref) return
     setError('')
     setShared('')
+    setPhotoError('')
     const ticket = ++latest.current
     // The old card stays up while the new numbers are fetched, so the page
     // does not blank between taps; the amounts snap when they arrive.
@@ -65,6 +67,17 @@ export function RecipePage() {
     }
   }
 
+  // Only ever onto the recipe it was sent for, however long the upload took.
+  async function changePhoto(id: number, send: Promise<{ photo: string | null }>) {
+    setPhotoError('')
+    try {
+      const { photo } = await send
+      setRecipe((r) => (r && r.id === id ? { ...r, photo } : r))
+    } catch (e) {
+      setPhotoError((e as Error).message)
+    }
+  }
+
   return (
     <div className="page recipe-page">
       <div className="recipe-bar">
@@ -77,6 +90,28 @@ export function RecipePage() {
         ? <input className="share-url" readOnly value={shared} aria-label="Recipe link"
                  onFocus={(e) => e.target.select()} />
         : <p className="muted small" role="status">{shared}</p>)}
+
+      {recipe.photo && <img className="dish-photo" src={recipe.photo} alt={recipe.title} />}
+      {authed && (
+        <div className="photo-actions">
+          <label className="link">
+            {recipe.photo ? 'Replace photo' : 'Add photo'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-file"
+                   onChange={(e) => {
+                     const file = e.target.files?.[0]
+                     e.target.value = ''
+                     if (file) changePhoto(recipe.id, api.setPhoto(recipe.id, file))
+                   }} />
+          </label>
+          {recipe.photo && (
+            <button type="button" className="link"
+                    onClick={() => changePhoto(recipe.id, api.removePhoto(recipe.id))}>
+              Remove photo
+            </button>
+          )}
+        </div>
+      )}
+      {photoError && <p className="error">{photoError}</p>}
 
       <RecipeCard payload={recipe.payload} rack={rack}
                   rated={!!recipe.rating} onDials={setDials}

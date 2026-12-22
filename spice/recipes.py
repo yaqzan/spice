@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import db, openrouter, prompt, rack, schema, vault
+from . import db, openrouter, pans, prompt, rack, schema, vault
 
 # A real generated recipe, frozen at build time. Ships inside the package rather
 # than living in `data/` so a fresh checkout has one without an API key.
@@ -86,6 +86,7 @@ def decorate(payload: dict) -> dict:
     payload['from_kitchen'] = [
         item for item in (payload.get('from_kitchen') or [])
         if not (isinstance(item, dict) and schema.is_salt_row(item.get('item')))]
+    pans.mark(payload)
     return payload
 
 

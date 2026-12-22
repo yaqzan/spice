@@ -59,6 +59,12 @@ export const api = {
   /** `ref` is a slug, or the numeric id older links carry. */
   recipe: (ref: string, dials?: Dials) =>
     call<Recipe>(`/recipes/${encodeURIComponent(ref)}${dialQuery(dials)}`),
+  /** The file's own bytes, typed as what it is: see the route in api.py. */
+  setPhoto: (id: number, file: File) =>
+    call<{ photo: string }>(`/recipes/${id}/photo`,
+                            { method: 'POST', body: file, headers: { 'Content-Type': file.type } }),
+  removePhoto: (id: number) =>
+    call<{ photo: null }>(`/recipes/${id}/photo`, { method: 'DELETE' }),
   rate: (id: number, body: Record<string, unknown>) =>
     post<Recipe>(`/recipes/${id}/rate`, body),
 

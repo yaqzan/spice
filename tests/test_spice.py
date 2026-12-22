@@ -8,11 +8,12 @@ that is off by a brand (the food is inedible). Those get pinned here.
 
 from __future__ import annotations
 
+import io
 import re
 
 import pytest
 
-from spice import db, items, prompt, rack, recipes, schema, slugs
+from spice import db, items, pans, photos, prompt, rack, recipes, schema, slugs
 
 
 @pytest.fixture(autouse=True)
@@ -1999,3 +2000,101 @@ def test_a_shopping_row_named_ingredient_is_read_as_item():
     # Recipes 38 and 43 were saved this way and their pages came up blank.
     out = schema.normalise(_payload(from_kitchen=[{'ingredient': 'lemon', 'amount': '1'}]))
     assert {'item': 'lemon', 'amount': '1'} in out['from_kitchen']
+
+
+# ── pans and pictures ────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('text, kind, name', [
+    ('wide cast-iron skillet with a lid - it holds heat', 'cast_iron', 'Wide cast-iron skillet'),
+    ('large wok with a tight tinfoil lid - no Dutch oven', 'wok', 'Large wok'),
+    ('Carbon steel wok, or a 12-inch skillet — fast', 'wok', 'Carbon steel wok'),
+    ('12-inch carbon steel skillet - fast centre', 'wok', '12-inch carbon steel skillet'),
+    ('cast-iron Dutch oven - sears well', None, 'Cast-iron Dutch oven'),
+    ('10-11 inch lidded saute pan or deep skillet - small', None,
+     '10-11 inch saute pan or deep skillet'),
+    ('', None, ''),
+])
+def test_pan_is_read_from_the_recipes_own_words(text, kind, name):
+    assert (pans.kind(text), pans.name(text)) == (kind, name)
+
+
+def test_the_cast_iron_note_sits_on_one_simmer_step_and_is_not_said_twice():
+    def steps(body):
+        return [{'title': 'Simmer the rice', 'heat': 'low', 'body': ''},
+                {'title': 'Sear', 'heat': 'high', 'body': 'then simmer later'},
+                {'title': 'Simmer', 'heat': 'low', 'body': body},
+                {'title': 'Simmer more', 'heat': 'low', 'body': ''}]
+
+    payload = {'pan': 'cast iron skillet', 'steps': steps('')}
+    pans.mark(payload)
+    pans.mark(payload)
+    assert [s.get('pan_note') for s in payload['steps']] == [None, None, pans.CAST_IRON_NOTE, None]
+
+    said = {'pan': 'cast iron skillet', 'steps': steps('Cast iron holds heat.')}
+    pans.mark(said)
+    assert not any('pan_note' in s for s in said['steps'])
+
+
+def _photo_bytes(colour='red'):
+    from PIL import Image
+    image = Image.new('RGB', (80, 40), colour)
+    exif = Image.Exif()
+    exif[0x010F] = 'PhoneMaker'                 # camera make
+    exif[0x0112] = 6                            # held sideways
+    exif[0x8825] = {2: (43.0, 39.0, 0.0)}       # GPS
+    out = io.BytesIO()
+    image.save(out, 'JPEG', exif=exif.tobytes(), comment=b'secret note')
+    return out.getvalue()
+
+
+def test_a_photo_is_saved_upright_and_without_what_the_phone_wrote_into_it():
+    from PIL import Image
+    photos.save(7, _photo_bytes())
+    with Image.open(photos.folder() / '7.jpg') as saved:
+        assert saved.size == (40, 80)
+        assert not dict(saved.getexif())
+        assert 'comment' not in saved.info
+    assert b'PhoneMaker' not in (photos.folder() / '7.jpg').read_bytes()
+    assert (photos.folder() / '7.thumb.jpg').is_file()
+
+
+def test_replacing_or_removing_a_photo_keeps_the_old_one():
+    photos.save(7, _photo_bytes('red'))
+    first = (photos.folder() / '7.jpg').read_bytes()
+    photos.save(7, _photo_bytes('blue'))
+    second = (photos.folder() / '7.jpg').read_bytes()
+    photos.remove(7)
+    assert photos.url(7) is None
+    kept = [p.read_bytes() for p in (photos.folder() / 'old').glob('*-7.jpg')]
+    assert sorted(kept) == sorted([first, second])
+
+
+def test_a_file_that_is_not_a_photo_leaves_the_old_one_alone():
+    photos.save(7, _photo_bytes())
+    before = (photos.folder() / '7.jpg').read_bytes()
+    with pytest.raises(ValueError):
+        photos.save(7, b'not a picture')
+    assert (photos.folder() / '7.jpg').read_bytes() == before
+
+
+def test_strangers_can_see_a_photo_and_cannot_change_it(client, public, monkeypatch):
+    monkeypatch.setattr(db.config, 'PUBLIC_ORIGIN', 'https://example.test')
+    recipe_id = db.save_recipe({'title': 'Lamb Stew', 'protein': 'lamb'}, {})
+    path = f'/api/recipes/{recipe_id}/photo'
+
+    assert public.post(path, data=_photo_bytes(), content_type='image/jpeg').status_code == 401
+    # A form post is what another web page could make the owner's browser send.
+    assert client.post(path, data={'file': (io.BytesIO(_photo_bytes()), 'a.jpg')}).status_code == 415
+    assert client.post(path, data=_photo_bytes(), content_type='image/jpeg').status_code == 200
+
+    assert public.delete(path).status_code == 401
+    for url in (path, '/api/recipes/lamb-stew/photo?size=thumb'):
+        assert public.get(url).status_code == 200
+    assert public.head(path).status_code == 200
+    assert public.get('/api/recipes/lamb-stew').get_json()['photo'].startswith(path)
+    if (db.config.FRONTEND_DIST / 'index.html').is_file():
+        page = public.get('/recipe/lamb-stew').get_data(as_text=True)
+        assert f'content="https://example.test{path}?v=' in page
+
+    assert client.delete(path).status_code == 200
+    assert public.get(path).status_code == 404

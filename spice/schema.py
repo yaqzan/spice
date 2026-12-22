@@ -63,8 +63,10 @@ RECIPE_SCHEMA = {
                                        'with no chile is mild. heat_level must agree: '
                                        'mild 1-2, medium 3, hot 4-5.'},
         'pan': {'type': 'string',
-                'description': 'Which pan and why, e.g. "carbon steel wok - fast, very hot '
-                               'centre" or "cast iron - holds heat through three batches".'},
+                'description': 'The pan, named and nothing else: "cast iron skillet" or '
+                               '"carbon steel wok", the two in this kitchen. Another pot only '
+                               'if the dish cannot be made in either. No reasons and no lid '
+                               'here; a lid belongs in the step that uses it.'},
         'times': {
             'type': 'object', 'additionalProperties': False,
             'required': ['prep_min', 'marinate_min', 'cook_min', 'total_min'],
