@@ -2,109 +2,128 @@
 
 ![The rack view, jars lit up for a recipe](docs/screenshot.webp)
 
-What do I need for pork belly, and where is it on the rack. That's the only question
-Spice answers, and it answers it by drawing my actual shelf.
+Tell Spice what you're cooking and it writes a recipe from the spices you own, then draws your rack with the right jars
+lit up and numbered in the order they go in the pan.
 
-Mine runs at https://spice.yaqzan.dev.
+- **Find the jar.** Every recipe is checked against a list of the jars you have and where each one sits. Anything you
+  don't own goes on the shopping list.
+- **Measure once.** Spices are grouped into numbered bowls, one for each moment something goes in the pan.
+- **Get the salt right.** A teaspoon of table salt weighs more than twice as much as one of Diamond Crystal, so recipes
+  keep salt in grams and the card shows spoons of the brand on your counter.
+- **Teach it your taste.** Rate a dish after you cook it, including whether the salt or heat was off, and the next
+  recipe takes that into account.
+- **Adjust at the stove.** Change the number of people or turn the heat up or down, and the amounts follow.
 
-I own too many spices to hold the shelf in my head, and every recipe app assumes a rack
-that isn't mine. Ask a generic chat window for a recipe and you get a list of names;
-you're still the one translating "smoked paprika" into "second shelf, third jar, next
-to the cumin." Spice keeps one registry of every jar I own, its aliases, and its shelf
-position, and every recipe it writes gets checked against that registry before it's
-allowed on screen. The picture you see is generated from the same layout data the app
-uses to place the jar.
+It needs Python and Node. Recipes are written by a model through [OpenRouter](https://openrouter.ai), which needs an
+account and charges for each one. [Tailscale](https://tailscale.com), which is free for personal use, is how you reach
+it from a phone. You can look around without either.
 
-Salt is the one place a recipe app can quietly be wrong. Diamond Crystal and Morton
-kosher salt differ by 71% per teaspoon by volume, so a recipe that says "a spoon" is
-really only correct for one specific salt brand. Spice stores salt in grams, a
-brand-independent unit, and only converts to spoons at the moment it renders a card, for
-whichever brand I've told it I actually keep on the counter. Getting this wrong once
-cost a dish that scored 2 out of 10.
+Mine runs at https://spice.yaqzan.dev, where you can see my rack and cookbook.
 
-The recipe card groups spices into numbered bowls in the order they go in the pan. That ordering comes from one tuple in the rack registry, so
-the bowl numbers on the card and the physical premix order in the kitchen can never
-drift apart. A rating I leave after cooking, plus whether the salt or heat landed,
-feeds straight back into the system prompt for the next recipe, and the prompt itself is
-rebuilt from live database state on every single request. The predecessor project this
-replaced kept its system prompt as static text, and it froze, never updating as I
-changed my mind about the rack.
+## Install
 
-There's no login screen. The app decides who I am from the raw TCP connection, not a
-header, so a public tunnel sitting in front of it can't be tricked into impersonating me
-by forging `X-Forwarded-For`. Off the tailnet, the site is a read-only public exhibit;
-on it, it's mine.
+**Have an agent do it.** Give this to Claude Code, or any coding agent that can run commands on your computer:
 
-`.claude/` holds the guidance I give Claude Code when it works in this repo. I develop
-with agents heavily, and the docs there are the project's memory.
-
-## Running it
-
-You need Python 3.11+ and Node 18+.
-
-```bash
-git clone https://github.com/yaqzan/spice
-cd spice
-pip install -r requirements.txt
-npm --prefix frontend ci
-npm --prefix frontend run build
-SPICE_OPEN=1 python -m spice serve   # http://127.0.0.1:5003, API and UI on one port
-pytest                               # no network or API key needed
+```text
+Install Spice from https://github.com/yaqzan/spice on this computer. Clone it, then follow
+INSTALL.md from the top. Run the check at the end of each step, and stop to ask me where it says to.
 ```
 
-An OpenRouter key goes in `data/openrouter.key` or `OPENROUTER_API_KEY`. Nothing
-else is needed to boot. Without a key the rack, history and settings all still
-work, and asking for a recipe says so plainly.
+It will ask what is on your shelf, because the rack in this repo is mine. A list or a photo is enough.
 
-Anything private needs the request to arrive from a tailnet peer, so a browser
-pointed at `127.0.0.1:5003` sees only the public face. `SPICE_OPEN=1` treats every
-caller as the owner, for trying it out and for development. Never leave it on for
-a server the internet can reach: see [ops/README.md](ops/README.md) for why that is
-a flag and not a setting.
+**Or do it yourself.** With Python 3.11 or newer and Node 18 or newer, in PowerShell:
+
+```powershell
+git clone https://github.com/yaqzan/spice
+cd spice
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\.venv\Scripts\python.exe -m spice serve    # http://127.0.0.1:5003
+```
+
+That address shows what a visitor sees: the rack, the cookbook and one example recipe. [INSTALL.md](INSTALL.md) covers
+the rest: your own jars, your key, your phone, and hosting.
+
+## Using it
+
+1. In **Settings**, pick the salt you use. A wrong answer here can double the salt in every dish.
+2. On **Rack**, tap a jar to mark it low or out.
+3. On the front page, say what you're cooking and how much of it.
+4. Cook it, then rate it from its page. The ratings are the only thing Spice learns from.
+
+After a few weeks, **Re-shelve** on the Rack page suggests moving the jars you use most to the top rows. It changes the
+drawing, and moving the real jars is up to you.
+
+The same things work from a terminal, with `.\.venv\Scripts\python.exe -m spice` in front:
+
+| command | what it does |
+|---|---|
+| `serve` | run the app |
+| `ask "pork belly" --lb 1.5` | write a recipe (costs money) |
+| `rate 12 8 --salt -1` | rate recipe 12 an 8, a little under-salted |
+| `log "Dish name" --cuisine Thai --rating 7` | record something you cooked without the app |
+| `rack`, `stats` | print the shelves, or what you have cooked and used |
+| `stock cumin out` | mark a jar `ok`, `low`, `using_up` or `out` |
+| `reshelve` | list the moves it suggests; `--apply` saves them |
+| `prompt` | print exactly what the model is sent |
+
+## Who can do what
+
+There is no login. Spice looks at the address a request comes from. Your own devices on Tailscale can do everything.
+Everyone else, including a browser on the same computer at `127.0.0.1`, can only look.
+
+`SPICE_OPEN=1` turns that off and treats every caller as you. It is for trying Spice out or working on the code.
+**Never set it on a server the internet can reach.** A public tunnel arrives from `127.0.0.1` too, so strangers could
+spend your OpenRouter credit and change your data. [ops/README.md](ops/README.md) lists what visitors can see.
+
+A daily limit of 60 model calls protects your credit. You can change it in Settings.
 
 ## Your data
 
-Everything that's yours stays out of git:
+None of this is in git, so pulling updates doesn't touch it:
 
-| file | what it's for |
+| where | what's in it |
 |---|---|
-| `data/spice.db` | shelf layout, stock, recipes, ratings, the spend ledger. Created on first run |
+| `data/spice.db` | recipes, ratings, stock, settings and where each jar sits. Created on first run |
 | `data/openrouter.key` | your OpenRouter key |
-| `data/photos/` | your pictures of the dishes, public once added |
-| `.env` | optional settings: your public URL, a Markdown file for rating reminders. Copy `.env.example` |
+| `data/photos/` | your photos of the dishes. Visitors can see them once added |
+| `.env` | optional settings, copied from `.env.example` |
 | `ops/cloudflared-config.yml`, `ops/Caddyfile` | your hosting, copied from the `.example` files |
 
-The jars themselves are in `spice/rack.py`: every spice, its aliases, how it
-behaves in a pan, and a starting layout. That's my rack. To match yours, edit
-`SPICES`, `SAUCES` and `DEFAULT_LAYOUT` there; the app checks at boot that every
-jar is placed exactly once. After that, re-shelving happens in the app and lives in
-the database.
+The jars are the exception. They are code, in `spice/rack.py`, and so is the taste profile in `spice/prompt.py`.
+INSTALL.md explains how to change both and still pull updates.
 
-Full command list and architecture: [AGENTS.md](AGENTS.md).
-Hosting: [ops/README.md](ops/README.md).
+## Settings
 
-## First five minutes
+Salt, heat, acid, the model, the daily limit and the colours are on the Settings page. The rest go in `.env`, all
+optional:
 
-1. **Settings → which salt is on the shelf.** Nothing else matters as much.
-2. **Rack**: mark anything you've run out of.
-3. Ask for something.
-4. Cook it, then **rate it**. An unrated recipe teaches the app nothing.
+| key | what it does |
+|---|---|
+| `SPICE_PORT` | the port, 5003 unless you change it |
+| `SPICE_DATA_DIR` | keep `data/` somewhere else |
+| `SPICE_PUBLIC_ORIGIN` | your public address, used for share links and link previews |
+| `SPICE_TODO_FILE` | a Markdown checklist that gets a "rate this" line for each new recipe |
+| `OPENROUTER_API_KEY` | your key, if you'd rather keep it here than in `data/openrouter.key` |
 
 ## Layout
 
+```text
+spice/rack.py       every jar: names, aliases, handling notes, starting shelf
+spice/prompt.py     what the model is told, rebuilt from your data for every request
+spice/schema.py     the recipe format, name matching, measurements
+spice/recipes.py    asking for a recipe, the rack view, re-shelving
+spice/db.py         shelves, stock, recipes, ratings, spending
+spice/auth.py       the Tailscale check and the daily limit
+frontend/           the web app (React, TypeScript, Vite)
+ops/                hosting examples and a Windows watchdog
+tests/              pytest, with no network or key needed
 ```
-spice/
-  rack.py       the registry: names, aliases, handling rules, default shelf
-  schema.py     the JSON contract, name resolution, measurement formatting
-  prompt.py     system prompt, assembled fresh from live state every request
-  db.py         layout, stock, recipes, ratings, spend ledger
-  auth.py       tailnet check, daily spend cap
-  recipes.py    request pipeline, rack view, re-shelve proposal
-  vault.py      optional rating reminder, one line in a Markdown to-do
-frontend/       Vite + React + TypeScript
-ops/            tunnel and Caddy examples, Windows watchdog
-tests/          no network or API key needed to run
-```
+
+I build this with coding agents. [AGENTS.md](AGENTS.md) is where they start, and the docs in `.claude/` are the
+project's memory.
 
 ## License
 
