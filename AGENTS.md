@@ -27,7 +27,7 @@ pytest                           # no network or API key needed
 npm --prefix frontend run build  # tsc --noEmit && vite build
 py -3.11 tools/make_icons.py     # favicon + home-screen icons -> frontend/public/
 C:\Development\server.ps1 -Action start -Service spice    # api + tunnel (this machine)
-ops\windows\install-tasks.ps1 -Controller C:\Development\server.ps1   # watchdog task; ELEVATED shell
+# restarts on this machine: the shared "Sites Watchdog" task, C:\Development\Spore\ops\sites_watchdog.ps1
 ```
 
 **`SPICE_OPEN=1` treats every caller as the owner. Development only:** the public tunnel lands on
