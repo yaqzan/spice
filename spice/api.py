@@ -454,34 +454,38 @@ def create_app():
 TAILNET_POLL_SECONDS = 15
 
 
-def _bind_tailnet_when_up(app):
-    """Poll until Tailscale has an address, then listen on it too.
+def _serve_tailnet(app):
+    """Listen on the tailnet address, waiting for Tailscale if it is not up yet.
 
-    Runs only when serve() found Tailscale down at boot (after a reboot the
-    server starts before Tailscale does). Retries a failed bind too: the address
-    can be reported a moment before the adapter accepts it.
+    After a reboot this can start before Tailscale is connected. The address is
+    then unknown, or known a moment before the adapter accepts it.
     """
+    waiting = False
     while True:
-        time.sleep(TAILNET_POLL_SECONDS)
         address = config.tailscale_ip()
-        if not address or address == config.API_HOST:
-            continue
-        try:
-            server = make_server(address, config.API_PORT, app, threaded=True)
-        except OSError as exc:
-            print(f'Tailnet bind to {address} failed ({exc}); retrying')
-            continue
-        print(f'Spice on http://{address}:{config.API_PORT}   <- the way in '
-              '(Tailscale came up after boot)')
-        url = config.tailnet_url()
-        if url:
-            print(f'Tailnet peers: {url}')
-        server.serve_forever()
-        return
+        if address == config.API_HOST:
+            return  # serve() already listens there
+        if address:
+            try:
+                server = make_server(address, config.API_PORT, app, threaded=True)
+                break
+            except (OSError, SystemExit):
+                # werkzeug turns a failed bind into sys.exit(1), not an OSError.
+                pass
+        if not waiting:
+            print('Tailscale not up yet - will bind the tailnet address as soon as it '
+                  'appears. Until then everyone gets the rack and the demo.')
+            waiting = True
+        time.sleep(TAILNET_POLL_SECONDS)
+    print(f'Spice on http://{address}:{config.API_PORT}   <- the way in')
+    url = config.tailnet_url()
+    if url:
+        print(f'Tailnet peers: {url}')
+    server.serve_forever()
 
 
 def serve():
-    """Listen on loopback and, if Tailscale is up, on the tailnet address too.
+    """Listen on loopback and, once Tailscale is up, on the tailnet address too.
 
     Two named binds rather than 0.0.0.0. Binding everything would also expose the
     port to the LAN, and the guarantee this whole feature rests on is that the
@@ -493,35 +497,13 @@ def serve():
     config.ensure_dirs()
     app = create_app()
 
-    hosts = [config.API_HOST]
-    tailnet = config.tailscale_ip() if config.TRUST_TAILNET else ''
-    if tailnet and tailnet != config.API_HOST:
-        hosts.append(tailnet)
-
-    servers = [make_server(host, config.API_PORT, app, threaded=True)
-               for host in hosts]
-    for host in hosts:
-        print(f'Spice on http://{host}:{config.API_PORT}'
-              + ('   <- the way in' if host == tailnet else '   (public face only)'))
-    if tailnet:
-        url = config.tailnet_url()
-        if url:
-            print(f'Tailnet peers: {url}')
-    elif config.TRUST_TAILNET:
-        # Booting before Tailscale is up used to leave the app on loopback for
-        # good (2026-10-19: private side dead until a manual restart).
-        print('Tailscale not up yet - will bind the tailnet address as soon as it '
-              'appears. Until then everyone gets the rack and the demo.')
-        threading.Thread(target=_bind_tailnet_when_up, args=(app,),
-                         daemon=True).start()
-    else:
-        print('Tailnet trust is off - nobody can reach anything private.')
+    server = make_server(config.API_HOST, config.API_PORT, app, threaded=True)
+    print(f'Spice on http://{config.API_HOST}:{config.API_PORT}   (public face only)')
     if config.OPEN_ACCESS:
         print('!! SPICE_OPEN=1 - EVERY caller is treated as the owner, including '
               'anyone arriving through the public tunnel. Development only.')
-
-    threads = [threading.Thread(target=s.serve_forever, daemon=True)
-               for s in servers[1:]]
-    for thread in threads:
-        thread.start()
-    servers[0].serve_forever()
+    if config.TRUST_TAILNET:
+        threading.Thread(target=_serve_tailnet, args=(app,), daemon=True).start()
+    else:
+        print('Tailnet trust is off - nobody can reach anything private.')
+    server.serve_forever()

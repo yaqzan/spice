@@ -101,18 +101,14 @@ TRUST_TAILNET = os.environ.get('SPICE_TRUST_TAILNET', '1') != '0'
 # flag opens the app to the internet.
 OPEN_ACCESS = os.environ.get('SPICE_OPEN', '') == '1'
 
-_TAILSCALE_IP_CACHE = []
-
 
 def tailscale_ip() -> str:
     """This machine's tailnet IPv4, or '' if Tailscale is not running.
 
     Returns empty rather than raising so the app still boots on a box with no
-    Tailscale — the second bind is simply skipped and the app serves its public
+    Tailscale — the second bind just waits, and until then the app serves its public
     read-only face to everyone, including the owner.
     """
-    if _TAILSCALE_IP_CACHE:
-        return _TAILSCALE_IP_CACHE[0]
     address = os.environ.get('SPICE_TAILSCALE_IP', '').strip()
     if not address:
         try:
@@ -121,10 +117,6 @@ def tailscale_ip() -> str:
             address = (out.stdout or '').strip().splitlines()[0].strip()
         except (OSError, subprocess.SubprocessError, IndexError):
             address = ''
-    # Never cache "not up yet": serve() polls this until Tailscale appears, and a
-    # cached '' would pin the app to loopback for the life of the process.
-    if address:
-        _TAILSCALE_IP_CACHE.append(address)
     return address
 
 

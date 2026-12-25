@@ -56,9 +56,9 @@ After a reboot the API can start before Tailscale has an address. It used to sta
 good: `/api/health` looked fine, the public site worked, but every tailnet peer got connection
 refused (2026-10-19). Two guards, don't remove either:
 
-- **In the app** (`api._bind_tailnet_when_up`): if Tailscale is down at boot, a thread polls every
-  15 s and binds the tailnet address the moment it appears. `config.tailscale_ip()` must never
-  cache an empty answer or this can't work.
+- **In the app** (`api._serve_tailnet`): a thread tries the tailnet address at start, then every
+  15 s until it binds. It has to catch `SystemExit`: werkzeug exits on a failed bind, which used to
+  end the retries (or, at start, the whole app). `config.tailscale_ip()` must never be cached.
 - **Watchdog** (`Test-Tailnet`): Tailscale has an IP but nothing listens on it for 60 s ->
   restarts `spice-api`. Catches anything the in-app binder misses (e.g. the Tailscale IP changing).
 
