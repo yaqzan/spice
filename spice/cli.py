@@ -165,6 +165,11 @@ def cmd_stats(_args) -> int:
 
 
 def main(argv=None) -> int:
+    # Piped or redirected on Windows, output defaults to a legacy code page that
+    # can't hold the prompt's characters.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(prog='spice', description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
 

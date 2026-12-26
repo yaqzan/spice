@@ -208,7 +208,8 @@ def reshelve_proposal(mode: str = 'balanced') -> dict:
     reason and the proposal stays readable as a small diff instead of a reshuffle
     of everything.
     """
-    layout = db.layout()
+    # A jar taken out of the registry can still have a place in the database.
+    layout = {k: place for k, place in db.layout().items() if k in rack.ALL_BY_KEY}
     counts = db.usage_counts()
     # Selected by where a jar SITS, not by which tuple it is declared in. Zanzibar
     # pepper is a rack spice by nature but lives above the stove because its jar
@@ -265,6 +266,6 @@ def reshelve_proposal(mode: str = 'balanced') -> dict:
         'moves': moves,
         'total_recipes': len(db.history(limit=1000)),
         'unused': sorted(
-            (rack.SPICE_BY_KEY[k].name for k in rack_keys if not counts.get(k)),
+            (rack.ALL_BY_KEY[k].name for k in rack_keys if not counts.get(k)),
             key=str.lower),
     }

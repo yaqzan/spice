@@ -101,7 +101,7 @@ Read the list back to them before you edit anything. Then, in `spice/rack.py`:
 
 - **`DEFAULT_LAYOUT`** is where each jar sits. Every jar appears once. Each inner tuple is a row, listed from the left.
   A row with one jar needs a comma after it, `('curry_leaves',)`, and an empty shelf is `()`. The `left` and `right`
-  racks take up to seven jars in a row, and only jars from `SPICES`. A jar from `SPICES` can go on any shelf.
+  racks take up to seven jars in a row. A jar can go on any shelf.
 - **`HEAT_DIAL`** lists the jars that the Mild / Medium / Hot control changes. Remove the ones that are gone, and add
   any plain chile that is new.
 - **`STAPLES`** is what is always in the kitchen. **`RACK_LABELS`** has the shelf names, if "Left Rack" is wrong.
@@ -123,8 +123,7 @@ Remove-Item data\spice.db*
 
 **Check:** `rack` prints every jar once, in the place the user described, and `reshelve` ends in `dry run`. A mistake
 in the layout stops both with a `ValueError` that names the jar: `jar missing from the default layout`,
-`jar placed twice`, `unknown jar in the default layout` or `unknown jar on the heat dial`. A `KeyError` from `reshelve`
-means a jar from `STOVE` or `FRIDGE` is on the left or right rack.
+`jar placed twice`, `unknown jar in the default layout` or `unknown jar on the heat dial`.
 
 Next, check that ordinary names find the right jar. Replace these with names for the jars you added:
 
@@ -172,12 +171,10 @@ The rest of the taste profile is text in `spice/prompt.py`. Rewrite the paragrap
 **Check:** this prints what the model will be told. It costs nothing.
 
 ```powershell
-$env:PYTHONUTF8 = '1'
 .\.venv\Scripts\python.exe -m spice prompt | Select-String "Taste profile|kitchen's salt|Baseline target"
 ```
 
-It shows their profile, their salt and their baseline. Without the first line, `prompt` stops with a
-`UnicodeEncodeError` on Windows.
+It shows their profile, their salt and their baseline.
 
 ## 6. Add a key and ask for a recipe
 
@@ -231,8 +228,8 @@ why.
 ## Changing the rack later
 
 Once there are recipes, keep the database. A new jar goes in `spice/rack.py` in an empty place at the end of a row, and
-it shows up after a restart. If you stop buying a jar, mark it `out` and leave its entry in the file: re-shelving fails
-on a jar that has a place in the database and no entry.
+it shows up after a restart. If you stop buying a jar, mark it `out`, or delete its entry and take its key out of
+`DEFAULT_LAYOUT` and `HEAT_DIAL`.
 
 ## Updating
 
