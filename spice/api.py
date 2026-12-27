@@ -91,6 +91,12 @@ def create_app():
         if request.method in ('GET', 'HEAD') and PUBLIC_PHOTO.match(path):
             return None
         if authed():
+            if request.method not in ('GET', 'HEAD', 'OPTIONS') and not auth.own_origin(
+                    request.headers.get('Origin'), request.environ.get('SERVER_NAME'),
+                    request.environ.get('SERVER_PORT')):
+                return jsonify({'error': 'Refused: this change came from a page on '
+                                         "another website, not from Spice's own "
+                                         'address.'}), 403
             return None
         # No `gated` flag and nothing to retry with: there is no code to supply,
         # so the client has nothing to do about this except stop asking.
@@ -308,8 +314,8 @@ def create_app():
     def set_photo(recipe_id):
         if not db.recipe(recipe_id):
             return jsonify({'error': 'no such recipe'}), 404
-        # The bytes themselves, not a form. A form can be posted here by any web
-        # page the owner visits; an image content type has to pass a preflight.
+        # The bytes themselves, not a form. A browser sends another site's form post
+        # without asking first; an image content type has to pass a preflight.
         if request.mimetype not in photos.TYPES:
             return jsonify({'error': 'Use a JPEG, PNG or WebP photo.'}), 415
         try:

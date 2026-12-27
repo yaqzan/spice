@@ -435,6 +435,31 @@ def public(monkeypatch):
     return app.test_client()
 
 
+def test_a_write_from_another_website_is_refused(public, monkeypatch):
+    """Security, 2026-12-27: any page open on a tailnet device could archive recipes, and one
+    that pointed its own name at this machine could do anything, asking included."""
+    monkeypatch.setattr(auth.config, 'tailnet_name', lambda: 'box.tail0.ts.net')
+
+    def post(origin, **headers):
+        return public.post('/api/settings', json={}, base_url='http://100.80.0.1:5003',
+                           environ_base=PEER,
+                           headers={**({'Origin': origin} if origin else {}), **headers})
+
+    for origin in ('https://evil.example', 'null', 'http://100.80.0.1:9999',
+                   'http://box.evil.example:5003', 'http://localhost:5181'):
+        response = post(origin)
+        assert response.status_code == 403, origin
+        assert 'Access-Control-Allow-Origin' not in response.headers
+    # A hostile name pointed at this machine: Host and Origin agree, and it's still foreign.
+    assert post('http://evil.example:5003', Host='evil.example:5003').status_code == 403
+    for origin in (None, 'http://100.80.0.1:5003', 'http://127.0.0.1:5003', 'http://box:5003',
+                   'http://box.tail0.ts.net:5003'):
+        assert post(origin).status_code == 200, origin
+    # The dev server only counts while SPICE_OPEN is on.
+    monkeypatch.setattr(auth.config, 'OPEN_ACCESS', True)
+    assert post('http://localhost:5181').status_code == 200
+
+
 def test_rating_notes_stay_private(public):
     recipe_id = db.save_recipe(schema.normalise(_payload()),
                                {'query': 'x', 'model': 'test'})

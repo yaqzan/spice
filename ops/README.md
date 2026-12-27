@@ -34,6 +34,9 @@ A request from `100.64.0.0/10`, the range Tailscale uses, is the owner. Everythi
 - The check uses the address of the TCP connection and never a header, because anyone can send an `X-Forwarded-For`.
 - `cloudflared` runs on the same computer, so visitors through the tunnel arrive from `127.0.0.1`. Whatever `127.0.0.1`
   can do, the internet can do.
+- A change also has to come from Spice's own page. Browsers name the website that sent it (`Origin`), and any other site
+  gets a 403, so a page you have open elsewhere can't change your rack or spend your credit. Scripts send no `Origin`
+  and work as before. If you put your own proxy in front under a new name, changes from that name are refused.
 - Don't count on nobody knowing the hostname. Certificate logs publish every new name within minutes, and bots try
   them.
 - The cost is that nobody gets to the private side without Tailscale, including you.

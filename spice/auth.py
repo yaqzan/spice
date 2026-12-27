@@ -1,7 +1,8 @@
 """Who gets to spend money and read the cook's own data.
 
 There is exactly one answer: a request that arrived from a tailnet peer. No
-passphrase, no session, no token — the TCP peer address is the whole of it.
+passphrase, no session, no token — the TCP peer address is the whole of it, except
+that a write sent by another website's page is refused (`own_origin`).
 
 That is a deliberate narrowing. There used to be a shared code as well, typed
 into an unlock sheet on first visit. But a code means the public hostname has a
@@ -56,6 +57,29 @@ def is_open() -> bool:
     off, and `serve()` prints a warning whenever it is on.
     """
     return config.OPEN_ACCESS
+
+
+def own_origin(origin, address, port) -> bool:
+    """Was this write sent by Spice's own pages, or by something that isn't a browser?
+
+    The peer address says which device a request came from, not which web page on it.
+    Without this, any site open in a browser on the tailnet could archive recipes, and one
+    that pointed its own name at this machine could do anything, asking included.
+    Browsers put `Origin` on every write and a page can't alter it; scripts send none.
+
+    `address` and `port` are the socket's own, never the `Host` header: a hostile site
+    can point its own name at this machine, and then `Host` and `Origin` match.
+    """
+    if origin is None:
+        return True
+    machine = config.tailnet_name()
+    hosts = {'127.0.0.1', 'localhost', address, machine, machine.partition('.')[0]}
+    suffix = '' if str(port) == '80' else f':{port}'   # browsers leave the default port out
+    allowed = {f'http://{host}{suffix}' for host in hosts if host}
+    if is_open():
+        # The Vite dev server proxies /api here and passes the page's Origin on.
+        allowed |= {'http://127.0.0.1:5181', 'http://localhost:5181'}
+    return origin in allowed
 
 
 def authorised(remote_addr: str) -> bool:

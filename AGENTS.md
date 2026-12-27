@@ -51,10 +51,12 @@ loopback, so it opens the spend to the internet.
   two), else the pot's name. No lid, no reasons on the card; a lid belongs in the step.
 - **Photos are public once added.** `photos.py` redraws every upload so no location data survives,
   and moves replaced or removed ones to `data/photos/old/`. Upload is raw image bytes, never a form
-  (a form post needs no preflight, so any web page could send it from the owner's phone).
+  (a browser sends another site's form post without asking first; `own_origin` is then the only stop).
 - **A tailnet peer address is the only credential, judged on the TCP socket, never a header**
   (`X-Forwarded-For` is forgeable via the public tunnel). Bind loopback + tailnet address, never
   `0.0.0.0`. Don't bring back a shared code.
+- **A write with a foreign `Origin` gets 403** (`auth.own_origin`: the socket's address and this
+  machine's names, never the `Host` header), and the API sends no CORS headers.
 - **The spend cap counts billed API calls, not saved recipes.** One failure can bill three calls.
 - **`rack.STAGES` is chronological; `schema.group_blend()` numbers the bowls from it.** A stage is
   a physical premix bowl, so reordering the tuple reorders the counter. Steps name a bowl instead

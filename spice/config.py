@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)   # 0 off Windows
 
 
 def _load_local_env(path: Path) -> None:
@@ -112,7 +113,7 @@ def tailscale_ip() -> str:
     address = os.environ.get('SPICE_TAILSCALE_IP', '').strip()
     if not address:
         try:
-            out = subprocess.run([TAILSCALE_EXE, 'ip', '-4'],
+            out = subprocess.run([TAILSCALE_EXE, 'ip', '-4'], creationflags=_NO_WINDOW,
                                  capture_output=True, text=True, timeout=10)
             address = (out.stdout or '').strip().splitlines()[0].strip()
         except (OSError, subprocess.SubprocessError, IndexError):
@@ -120,7 +121,23 @@ def tailscale_ip() -> str:
     return address
 
 
-_TAILNET_URL_CACHE = []
+_TAILNET_NAME_CACHE = []
+
+
+def tailnet_name() -> str:
+    """This machine's MagicDNS name, or '' without one. Only a real answer is kept."""
+    if _TAILNET_NAME_CACHE:
+        return _TAILNET_NAME_CACHE[0]
+    try:
+        out = subprocess.run([TAILSCALE_EXE, 'status', '--json'], creationflags=_NO_WINDOW,
+                             capture_output=True, text=True, timeout=10)
+        name = (json.loads(out.stdout or '{}')
+                .get('Self', {}).get('DNSName', '') or '').rstrip('.').lower()
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        name = ''
+    if name:
+        _TAILNET_NAME_CACHE.append(name)
+    return name
 
 
 def tailnet_url() -> str:
@@ -139,21 +156,8 @@ def tailnet_url() -> str:
     typing a code; with the code gone that sheet is gone, and the address is now
     the only route to anything private — so it stays off the public surface.
     """
-    if _TAILNET_URL_CACHE:
-        return _TAILNET_URL_CACHE[0]
-    host = ''
-    try:
-        out = subprocess.run([TAILSCALE_EXE, 'status', '--json'],
-                             capture_output=True, text=True, timeout=10)
-        host = (json.loads(out.stdout or '{}')
-                .get('Self', {}).get('DNSName', '') or '').rstrip('.')
-    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
-        host = ''
-    host = host or tailscale_ip()
-    url = f'http://{host}:{API_PORT}' if host else ''
-    if url:
-        _TAILNET_URL_CACHE.append(url)
-    return url
+    host = tailnet_name() or tailscale_ip()
+    return f'http://{host}:{API_PORT}' if host else ''
 
 
 def openrouter_key() -> str:
