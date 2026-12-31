@@ -450,14 +450,33 @@ def test_a_write_from_another_website_is_refused(public, monkeypatch):
         response = post(origin)
         assert response.status_code == 403, origin
         assert 'Access-Control-Allow-Origin' not in response.headers
-    # A hostile name pointed at this machine: Host and Origin agree, and it's still foreign.
-    assert post('http://evil.example:5003', Host='evil.example:5003').status_code == 403
     for origin in (None, 'http://100.80.0.1:5003', 'http://127.0.0.1:5003', 'http://box:5003',
                    'http://box.tail0.ts.net:5003'):
         assert post(origin).status_code == 200, origin
     # The dev server only counts while SPICE_OPEN is on.
     monkeypatch.setattr(auth.config, 'OPEN_ACCESS', True)
     assert post('http://localhost:5181').status_code == 200
+
+
+def test_a_foreign_name_pointed_at_this_machine_gets_the_visitor_view(public, monkeypatch):
+    """Security, 2026-12-31: a hostile site can point its own name at the tailnet address, and a
+    browser on the tailnet then lets its page read the settings and the rating notes."""
+    monkeypatch.setattr(auth.config, 'tailnet_name', lambda: 'box.tail0.ts.net')
+    recipe_id = db.save_recipe(schema.normalise(_payload()), {'query': 'x', 'model': 'test'})
+    db.rate(recipe_id, 9, notes='too private to print')
+
+    def call(host, path, method='get', **kwargs):
+        return getattr(public, method)(path, base_url='http://100.80.0.1:5003',
+                                       environ_base=PEER, headers={'Host': host}, **kwargs)
+
+    for host in ('evil.example:5003', 'evil.example', 'box.evil.example:5003', '100.80.0.2:5003'):
+        assert call(host, '/api/settings').status_code == 401, host
+        assert call(host, '/api/settings', 'post', json={}).status_code == 401, host
+        assert call(host, '/api/health').get_json()['authed'] is False, host
+        assert call(host, '/api/recipes').get_json()['recipes'][0]['notes'] is None, host
+        assert call(host, f'/api/recipes/{recipe_id}').get_json()['rating']['notes'] == '', host
+    for host in ('100.80.0.1:5003', 'box:5003', 'BOX.tail0.ts.net:5003', 'box.tail0.ts.net.:5003'):
+        assert call(host, '/api/settings').status_code == 200, host
 
 
 def test_rating_notes_stay_private(public):

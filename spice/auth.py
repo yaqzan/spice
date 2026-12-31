@@ -1,8 +1,10 @@
 """Who gets to spend money and read the cook's own data.
 
 There is exactly one answer: a request that arrived from a tailnet peer. No
-passphrase, no session, no token — the TCP peer address is the whole of it, except
-that a write sent by another website's page is refused (`own_origin`).
+passphrase, no session, no token — the TCP peer address is the whole of it. Two
+checks then keep other websites' pages out of an owner's browser: a request to a
+name that isn't Spice's is a visitor (`own_host`), and a write sent by another
+site's page is refused (`own_origin`).
 
 That is a deliberate narrowing. There used to be a shared code as well, typed
 into an unlock sheet on first visit. But a code means the public hostname has a
@@ -59,6 +61,25 @@ def is_open() -> bool:
     return config.OPEN_ACCESS
 
 
+def _own_hosts(address) -> set:
+    """Every name this server answers to. `address` is the socket's own."""
+    machine = config.tailnet_name()
+    return {h for h in ('127.0.0.1', 'localhost', address, machine,
+                        machine.partition('.')[0]) if h}
+
+
+def own_host(host, address) -> bool:
+    """Was this request addressed to Spice by one of its own names?
+
+    A hostile site can point its own domain at this machine's tailnet address. A
+    browser on the tailnet then treats Spice as part of that site and lets its page
+    read the answers. The peer address can't show it; the name asked for can.
+    """
+    name = str(host or '').partition(':')[0].lower().rstrip('.')
+    # The address first: looking up the machine's name can start a program.
+    return name in ('127.0.0.1', 'localhost', address) or name in _own_hosts(address)
+
+
 def own_origin(origin, address, port) -> bool:
     """Was this write sent by Spice's own pages, or by something that isn't a browser?
 
@@ -72,19 +93,17 @@ def own_origin(origin, address, port) -> bool:
     """
     if origin is None:
         return True
-    machine = config.tailnet_name()
-    hosts = {'127.0.0.1', 'localhost', address, machine, machine.partition('.')[0]}
     suffix = '' if str(port) == '80' else f':{port}'   # browsers leave the default port out
-    allowed = {f'http://{host}{suffix}' for host in hosts if host}
+    allowed = {f'http://{host}{suffix}' for host in _own_hosts(address)}
     if is_open():
         # The Vite dev server proxies /api here and passes the page's Origin on.
         allowed |= {'http://127.0.0.1:5181', 'http://localhost:5181'}
     return origin in allowed
 
 
-def authorised(remote_addr: str) -> bool:
+def authorised(remote_addr: str, host, address) -> bool:
     """The single gate the API asks. Everything else is a stranger."""
-    return is_open() or from_tailnet(remote_addr)
+    return is_open() or (from_tailnet(remote_addr) and own_host(host, address))
 
 
 # ── the spend backstop ───────────────────────────────────────────────────────

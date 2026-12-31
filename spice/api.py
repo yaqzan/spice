@@ -68,8 +68,11 @@ def create_app():
         would let anyone on the internet claim to be a tailnet peer. Through the
         tunnel, cloudflared connects over loopback, so those requests present as
         127.0.0.1 and are treated as the strangers they are.
+
+        The `Host` header can only take that away, never grant it.
         """
-        return auth.authorised(request.remote_addr)
+        return auth.authorised(request.remote_addr, request.host,
+                               request.environ.get('SERVER_NAME'))
 
     @app.before_request
     def require_tailnet():
@@ -257,10 +260,11 @@ def create_app():
             return jsonify({'error': 'limit must be a number'}), 400
         rated_only = request.args.get('rated') == '1'
         rows = db.history(limit=limit, rated_only=rated_only)
+        owner = authed()
         for row in rows:
             row['item'] = items.classify(row['protein'], row['title'])
             row['photo'] = photos.url(row['id'])
-            if not authed():
+            if not owner:
                 row['notes'] = None      # rating notes are the owner's, scores are not
         return jsonify({'recipes': rows})
 

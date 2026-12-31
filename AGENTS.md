@@ -54,7 +54,8 @@ loopback, so it opens the spend to the internet.
   (a browser sends another site's form post without asking first; `own_origin` is then the only stop).
 - **A tailnet peer address is the only credential, judged on the TCP socket, never a header**
   (`X-Forwarded-For` is forgeable via the public tunnel). Bind loopback + tailnet address, never
-  `0.0.0.0`. Don't bring back a shared code.
+  `0.0.0.0`. Don't bring back a shared code. The `Host` header may only take access away: a name
+  that isn't Spice's own is a visitor (`auth.own_host`).
 - **A write with a foreign `Origin` gets 403** (`auth.own_origin`: the socket's address and this
   machine's names, never the `Host` header), and the API sends no CORS headers.
 - **The spend cap counts billed API calls, not saved recipes.** One failure can bill three calls.
