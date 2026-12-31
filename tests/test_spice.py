@@ -85,6 +85,16 @@ def test_resolve_aliases(written, expected):
     assert spice.key == expected
 
 
+def test_a_misspelt_field_in_the_rack_file_stops_the_app():
+    """Rule: a jar's salt is subtracted from the dish. A typo in `salt_per_tbsp` that was quietly
+    ignored would count as no salt, and every dish using the jar would be over-salted."""
+    jar = {'key': 'soy', 'name': 'Soy', 'form': 'sauce', 'stage': 'mid', 'color': '#000',
+           'note': 'Salty.'}
+    assert rack._jar({**jar, 'salt_per_tbsp': 2.4}, set()).salt_per_tbsp == 2.4
+    with pytest.raises(ValueError, match='soy.*salt_per_tablespoon'):
+        rack._jar({**jar, 'salt_per_tablespoon': 2.4}, set())
+
+
 @pytest.mark.parametrize('written', [
     # 'onion salt' used to belong here. We own it now, so it resolves -- which is
     # exactly the point of the list: it names things NOT in the kitchen.

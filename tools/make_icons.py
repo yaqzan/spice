@@ -11,7 +11,7 @@ Writes into frontend/public/, which Vite copies verbatim into the build.
 
 Why three jars and not one: the app's whole promise is a picture of a SHELF with
 the right jars lit up. One jar is a condiment; three on a plank is a rack. The
-colours are lifted straight out of rack.py -- turmeric, paprika, oregano -- so
+colours are lifted straight out of the rack file -- turmeric, paprika, oregano -- so
 the icon is made of the same pigments as the thing it opens.
 """
 

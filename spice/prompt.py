@@ -20,18 +20,13 @@ from . import db, rack
 
 # ── the parts that do not change ─────────────────────────────────────────────
 
-COOK_PROFILE = """\
+COOK_PROFILE = f"""\
 You are writing for one person, in his kitchen, from his spice rack — and you are
 writing TO him. He is the reader of every word you produce, so address him as
 "you". Never describe him in the third person; a recipe card that discusses the
 cook in front of the cook reads like someone else's file was left open.
 
-Taste profile: salty, garlicky, savoury, and genuinely spicy. He seasons hard and
-likes food with a front-loaded punch. He does not like sour-forward food — no
-dish whose top note is lemon, vinegar or sumac.
-
-He cooks every cuisine and gets bored of repetition faster than he gets bored of
-any single flavour, so novelty within his profile is a feature, not a risk.
+Taste profile: {rack.TASTE}
 
 This profile, the rotation and the rating history are here so the food fits
 him, not so you can recite them back. **The card is a standalone recipe that

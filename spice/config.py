@@ -56,6 +56,10 @@ DATA_DIR = Path(os.environ.get('SPICE_DATA_DIR', ROOT / 'data'))
 DB_PATH = Path(os.environ.get('SPICE_DB', DATA_DIR / 'spice.db'))
 FRONTEND_DIST = ROOT / 'frontend' / 'dist'
 
+# Your jars and your taste. The example (the author's) is used until this file exists.
+RACK_FILE = DATA_DIR / 'rack.toml'
+RACK_EXAMPLE = Path(__file__).with_name('rack.example.toml')
+
 # The rating reminder: one checklist line per recipe in a Markdown file (the
 # owner's is in an Obsidian vault). Off unless SPICE_TODO_FILE is set, normally
 # in `.env` -- a file both a shell and the service wrapper read, so it cannot

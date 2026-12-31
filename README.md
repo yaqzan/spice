@@ -87,13 +87,13 @@ None of this is in git, so pulling updates doesn't touch it:
 | where | what's in it |
 |---|---|
 | `data/spice.db` | recipes, ratings, stock, settings and where each jar sits. Created on first run |
+| `data/rack.toml` | your jars and your taste, copied from `spice/rack.example.toml` |
 | `data/openrouter.key` | your OpenRouter key |
 | `data/photos/` | your photos of the dishes. Visitors can see them once added |
 | `.env` | optional settings, copied from `.env.example` |
 | `ops/cloudflared-config.yml`, `ops/Caddyfile` | your hosting, copied from the `.example` files |
 
-The jars are the exception. They are code, in `spice/rack.py`, and so is the taste profile in `spice/prompt.py`.
-INSTALL.md explains how to change both and still pull updates.
+Until you have a `data/rack.toml`, Spice shows my rack. INSTALL.md explains how to write yours.
 
 ## Settings
 
@@ -111,15 +111,16 @@ optional:
 ## Layout
 
 ```text
-spice/rack.py       every jar: names, aliases, handling notes, starting shelf
-spice/prompt.py     what the model is told, rebuilt from your data for every request
-spice/schema.py     the recipe format, name matching, measurements
-spice/recipes.py    asking for a recipe, the rack view, re-shelving
-spice/db.py         shelves, stock, recipes, ratings, spending
-spice/auth.py       the Tailscale check and the daily limit
-frontend/           the web app (React, TypeScript, Vite)
-ops/                hosting examples and a Windows watchdog
-tests/              pytest, with no network or key needed
+spice/rack.example.toml  my jars: names, aliases, handling notes, starting shelf, taste
+spice/rack.py            reads the jars, and matches names in a recipe to them
+spice/prompt.py          what the model is told, rebuilt from your data for every request
+spice/schema.py          the recipe format, name matching, measurements
+spice/recipes.py         asking for a recipe, the rack view, re-shelving
+spice/db.py              shelves, stock, recipes, ratings, spending
+spice/auth.py            the Tailscale check and the daily limit
+frontend/                the web app (React, TypeScript, Vite)
+ops/                     hosting examples and a Windows watchdog
+tests/                   pytest, with no network or key needed
 ```
 
 I build this with coding agents. [AGENTS.md](AGENTS.md) is where they start, and the docs in `.claude/` are the

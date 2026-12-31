@@ -5,8 +5,8 @@ Don't go on until it passes.
 
 **If you are an agent, first:**
 
-- Work in the folder you cloned. Recipes, keys and photos belong in `data/` and `.env`, which are gitignored. The
-  user's jars go in `spice/rack.py`, which is tracked, so never push it anywhere without asking.
+- Work in the folder you cloned. The user's jars, recipes, keys and photos belong in `data/` and `.env`, which are
+  gitignored.
 - `AGENTS.md` is for changing the code. Some of its commands only work on the author's own computer.
 - **Ask user** marks a step that needs their answer, their login or their money. Do the rest without asking.
 - Never bind the server to `0.0.0.0`. Never put `SPICE_OPEN=1` in `.env`, a scheduled task or a startup script.
@@ -78,33 +78,27 @@ The rack that comes with the repo is mine. Do this before asking for any recipes
 4. Anything empty, nearly empty or unlabelled.
 5. What is always in the kitchen but isn't a jar, such as fresh garlic or rice.
 
-Read the list back to them before you edit anything. Then, in `spice/rack.py`:
+Read the list back to them before you edit anything. Then copy my rack and edit the copy:
 
-- **`SPICES`** holds the spice jars, **`STOVE`** the jars by the stove, and **`FRIDGE`** the sauces and pastes. Delete
-  the entries they don't own. Keep the entry whose key is `salt`: the card points at it.
+```powershell
+Copy-Item spice\rack.example.toml data\rack.toml
+```
+
+Spice uses `data\rack.toml` instead of mine from the next start. It is gitignored, so updates leave it alone.
+
+- **`[[spice]]`** entries are the spice jars, **`[[stove]]`** the jars by the stove, and **`[[fridge]]`** the sauces and
+  pastes. Delete the entries they don't own. Keep the entry whose key is `salt`: the card points at it.
 - **Read the note on every entry you keep.** The model follows it. Many are true anywhere ("burns fast, add it after
   the sear"). Some are about my kitchen: "BEING USED UP", a brand, a bad dinner, a spice I dislike. Rewrite those.
-- **Add an entry for each jar that isn't there**, copying the closest one. The fields, in order:
-
-  | field | what to put |
-  |---|---|
-  | key | a short id in lower case with underscores, unique, never changed later |
-  | name | what the label says |
-  | aliases | other names a recipe might use. Write a single one as `('jeera',)`, with the comma |
-  | form | one of `FORMS` near the top of the file |
-  | stage | when it goes in the pan, one of `STAGES` |
-  | burns | `True` if it scorches in a hot dry pan |
-  | heat | 0 to 10, and 0 for anything that isn't hot |
-  | colour | the colour of what is in the jar, such as `'#9c7a4a'` |
-  | note | one or two sentences on how to use it and how it goes wrong |
-  | salt | grams of salt in a tablespoon, for sauces and salted blends. Milligrams of sodium per tablespoon × 0.00254 |
-
-- **`DEFAULT_LAYOUT`** is where each jar sits. Every jar appears once. Each inner tuple is a row, listed from the left.
-  A row with one jar needs a comma after it, `('curry_leaves',)`, and an empty shelf is `()`. The `left` and `right`
-  racks take up to seven jars in a row. A jar can go on any shelf.
-- **`HEAT_DIAL`** lists the jars that the Mild / Medium / Hot control changes. Remove the ones that are gone, and add
+- **Add an entry for each jar that isn't there**, copying the closest one. The top of the file says what each field
+  means. For `salt_per_tbsp`, take the milligrams of sodium in a tablespoon × 0.00254.
+- **`[layout]`** is where each jar sits. Every jar appears once. Each inner list is a row, listed from the left, and an
+  empty shelf is `[]`. A shelf with one row still needs both pairs of brackets, `[["curry_leaves"]]`. The `left` and
+  `right` racks take up to seven jars in a row. A jar can go on any shelf.
+- **`heat_dial`** lists the jars that the Mild / Medium / Hot control changes. Remove the ones that are gone, and add
   any plain chile that is new.
-- **`STAPLES`** is what is always in the kitchen. **`RACK_LABELS`** has the shelf names, if "Left Rack" is wrong.
+- **`[[staple]]`** entries are what is always in the kitchen. **`[shelf_names]`** has the shelf names, if "Left Rack" is
+  wrong.
 
 The new layout is only read into a new database, so the old one has to go. First make sure that it is empty:
 
@@ -122,8 +116,8 @@ Remove-Item data\spice.db*
 ```
 
 **Check:** `rack` prints every jar once, in the place the user described, and `reshelve` ends in `dry run`. A mistake
-in the layout stops both with a `ValueError` that names the jar: `jar missing from the default layout`,
-`jar placed twice`, `unknown jar in the default layout` or `unknown jar on the heat dial`.
+in the file stops both, and the last line of the error usually names the jar and what is wrong with it, such as
+`unknown field`, `jar missing from the default layout` or `jar placed twice`.
 
 Next, check that ordinary names find the right jar. Replace these with names for the jars you added:
 
@@ -134,17 +128,9 @@ Next, check that ordinary names find the right jar. Replace these with names for
 **Check:** each prints the jar the user would reach for. `None` means a recipe will put it on the shopping list. If the
 wrong jar comes up, two entries share a name or an alias: take it out of one of them.
 
-Mark what is empty with `.\.venv\Scripts\python.exe -m spice stock cumin out`, using the jar's name. Then save the
-rack, so that later updates merge into it:
+Mark what is empty with `.\.venv\Scripts\python.exe -m spice stock cumin out`, using the jar's name.
 
-```powershell
-git add spice/rack.py
-git commit -m "My rack"
-```
-
-From here `pytest` fails on names for jars you removed (`test_resolve_aliases`), because those tests describe my rack.
-`test_every_jar_we_own_is_placed_exactly_once` must still pass. The example recipe that visitors see uses my jars too,
-so some of them move to its shopping list.
+The example recipe that visitors see uses my jars, so some of them move to its shopping list.
 
 ## 5. Set the salt and the taste
 
@@ -164,9 +150,11 @@ $body = @{ salt_brand = 'morton_kosher'; heat_tolerance = '3'; acid_policy = 'fr
 (Invoke-RestMethod http://127.0.0.1:5003/api/settings -Method Post -ContentType application/json -Body $body).settings
 ```
 
-The rest of the taste profile is text in `spice/prompt.py`. Rewrite the paragraph starting `Taste profile:` in
-`COOK_PROFILE` with what the user likes and dislikes. Mine asks for salty, garlicky, spicy food and no lemon. Read
-`PROTEIN_RULES` as well: it describes my pans and the way I cook steak and chicken. Commit the change like the rack.
+The rest of the taste profile is `taste`, at the top of `data\rack.toml`. Rewrite it with what the user likes and
+dislikes. Mine asks for salty, garlicky, spicy food and no lemon. Then restart the server.
+
+`PROTEIN_RULES` in `spice/prompt.py` describes my pans and the way I cook steak and chicken. That file is tracked, so if
+you change it, commit it, and expect to merge it when you update.
 
 **Check:** this prints what the model will be told. It costs nothing.
 
@@ -227,9 +215,9 @@ why.
 
 ## Changing the rack later
 
-Once there are recipes, keep the database. A new jar goes in `spice/rack.py` in an empty place at the end of a row, and
-it shows up after a restart. If you stop buying a jar, mark it `out`, or delete its entry and take its key out of
-`DEFAULT_LAYOUT` and `HEAT_DIAL`.
+Once there are recipes, keep the database. A new jar goes in `data\rack.toml`, with its key in an empty place at the end
+of a row in `[layout]`, and it shows up after a restart. If you stop buying a jar, mark it `out`, or delete its entry and
+take its key out of `[layout]` and `heat_dial`.
 
 ## Updating
 
@@ -240,8 +228,11 @@ npm --prefix frontend ci
 npm --prefix frontend run build
 ```
 
-If `spice/rack.py` or `spice/prompt.py` conflicts, keep the user's jars and taste, and take the rest from the update.
 Restart the server.
+
+If you installed before 31 December 2026, your jars are in `spice/rack.py` and your taste is in `spice/prompt.py`, and
+both will conflict. Write the jars and the taste into `data\rack.toml` as in steps 4 and 5. Then take the update's
+`spice/rack.py`, and in `spice/prompt.py` its `Taste profile: {rack.TASTE}` line. Keep your changes to `PROTEIN_RULES`.
 
 **Check:** `.\.venv\Scripts\python.exe -m spice rack` still prints their jars.
 
@@ -249,4 +240,4 @@ Restart the server.
 
 Remove the scheduled task if you made one: `schtasks /delete /tn "Spice Watchdog" /f`. Delete the tunnel and its DNS
 record in Cloudflare if you made those, and the key at OpenRouter. Then delete the folder. **Ask user** first: `data/`
-holds their recipes, ratings and photos, and there is no other copy.
+holds their jars, recipes, ratings and photos, and there is no other copy.

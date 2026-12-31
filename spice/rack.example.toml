@@ -1,0 +1,1532 @@
+# The jars, where each one sits, and how the cook likes to eat. Spice reads this at startup.
+#
+# This is the author's own kitchen, and what you get until you have a file of your own. Copy it to
+# data/rack.toml and edit the copy: that one is used instead, and git ignores it. Changes show up
+# after a restart. Line breaks inside a note don't matter.
+#
+# A jar is a [[spice]], [[stove]] or [[fridge]] entry:
+#   key            a short id in lower case with underscores, unique, never changed later
+#   name           what the label says
+#   aka            other names a recipe might use
+#   form           ground, whole, seed, flake, blend, herb, oil_cured, ingredient, sauce, paste, oil
+#   stage          when it goes in the pan: marinade, dry_rub, temper, bloom, early, mid, last_five,
+#                  off_heat, garnish
+#   burns          true if it scorches in a hot dry pan
+#   heat           0 to 10, and 0 for anything that isn't hot
+#   color          the colour of what is in the jar
+#   note           how to use it and how it goes wrong. The model reads this
+#   salt_per_tbsp  grams of salt in a tablespoon, for sauces and salted blends. Leave it out for none
+#
+# Every jar must also appear exactly once under [layout].
+
+# What the cook likes. It follows the words "Taste profile:" in what the model is told.
+taste = """
+salty, garlicky, savoury, and genuinely spicy. He seasons hard and
+likes food with a front-loaded punch. He does not like sour-forward food — no
+dish whose top note is lemon, vinegar or sumac.
+
+He cooks every cuisine and gets bored of repetition faster than he gets bored of
+any single flavour, so novelty within his profile is a feature, not a risk."""
+
+
+# ── the heat dial ────────────────────────────────────────────────────────────
+# The jars the card's Mild / Medium / Hot dial is allowed to move. Only pure
+# heat: turning one of these changes how hot the dish is and little else.
+#
+# Left off on purpose, though they score heat above 0: every blend (Cajun, jerk,
+# berbere carry the dish's whole flavour, and doubling Cajun doubles its paprika
+# and garlic too), Kashmiri and ancho (colour and body, not burn), mustard and
+# grains of paradise (a different axis), doubanjiang and gochujang (the base of
+# the sauce, and salted). Chili crisp and chili garlic sauce are salted but are
+# condiments people dose for heat, so the dial moves them and hands the
+# difference back to the salt (`salt_per_tbsp`).
+heat_dial = [
+    "cayenne", "crushed_chili", "chipotle", "gochugaru", "silk_chili", "black_urfa_chili",
+    "chili_garlic_sauce", "chili_crisp"
+]
+
+
+# ── the shelves ──
+[shelf_names]
+left = "Left Rack"
+right = "Right Rack"
+stove = "Above the Stove"
+fridge = "Fridge"
+freezer = "Freezer"
+
+# ── where the jars sit ───────────────────────────────────────────────────────
+# Seed layout only — the live one is in the database. Row 1 is eye level and
+# arm's reach; row 4 is the stretch. Left rack = savoury foundation, right rack =
+# heat and finishing, so most recipes are one grab from each side.
+#
+# 4 rows x 7 columns per rack, both racks full: 56 jars, every one of them
+# exactly once.
+[layout]
+# Both wall racks are now exactly full: 28 slots, 28 jars, no gaps. Anything
+# new from here displaces something rather than slotting in.
+left = [
+    # row 1 — reach for these without looking
+    ["garlic_powder", "onion_powder", "smoked_paprika", "paprika", "cumin", "coriander", "turmeric"],
+    # row 2 — weekly. Onion Salt sits two along from Onion Powder rather than
+    # beside it: they look alike and one of them is 75% salt.
+    ["ginger", "garam_masala", "curry_powder", "fried_garlic", "sesame_seeds", "mushroom_powder", "white_pepper"],
+    # row 3 — the herb row. The two oreganos are adjacent so that grabbing the
+    # wrong plant takes a deliberate mistake rather than a glance.
+    ["mexican_oregano", "oregano_leaves", "italian_seasoning", "thyme", "five_spice", "berbere", "sun_dried_tomato_powder"],
+    # row 4 — the stretch: whole seeds and specialists. Kasuri Methi holds its
+    # slot while it is out of stock, so nothing has to move twice when the jar
+    # arrives. Annatto came across from the right rack's finishing row when
+    # Shichimi Togarashi arrived: annatto is a hard whole seed infused in warm
+    # oil, which is this row's whole subject, and it was the only thing on that
+    # finishing row that never touches a finished plate.
+    ["kasuri_methi", "sage", "fenugreek_seeds", "black_mustard_seeds", "fennel_seeds", "nigella_seeds", "annatto_seeds"],
+]
+right = [
+    # row 1 — the heat you actually use
+    ["cayenne", "gochugaru", "crushed_chili", "chipotle", "kashmiri_chili", "cajun", "jerk"],
+    # row 2 — weekly heat and the American/Caribbean blends. Celery Seed sits
+    # here rather than with the other seeds: it is what those rubs are made
+    # of, so it belongs where you reach when building one.
+    ["ancho_chili", "ground_mustard", "tex_mex", "bbq", "nola_cajun", "jamaican_hot_curry", "celery_seed"],
+    # row 3 — warm aromatics. Star anise moved across from the left rack: it
+    # belongs with the braising spices, not with the tempering seeds.
+    ["cinnamon", "allspice", "cardamom", "ground_cloves", "star_anise", "sichuan_peppercorn", "nutmeg"],
+    # row 4 — the finishing four first (they go on the plate, never in the
+    # pan), then the genuine rarities, then Shichimi Togarashi, which is a
+    # finishing condiment and belongs at the front of this row by kind. It
+    # sits at the end because that is the slot Annatto vacated, and a jar
+    # arriving should cost one physical move, not five.
+    ["silk_chili", "black_urfa_chili", "zaatar", "sumac", "mace", "black_cardamom", "shichimi_togarashi"],
+]
+# Above the stove, immediately right of the racks. These are here because of
+# their CONTAINERS as much as their use -- the big jars do not fit a rack
+# slot. Three across and five down, so it packs beside the four-wide fridge
+# at the same jar size (3 + 4 = the 7 jars of a wall rack). Not
+# frequency-sorted; moving the salt would just be annoying.
+stove = [
+    # Reached for on nearly every dish.
+    ["salt", "msg", "bulk_black_pepper"],
+    ["bay_leaves", "dashi", "saffron"],
+    # Occasional, and here because of the jar rather than the frequency.
+    ["wild_hing", "grains_of_paradise", "black_fungus"],
+    # Umami Steak ends the occasional jars; the rest are being used up. Kept
+    # together on purpose: that block shortens and then disappears, instead
+    # of leaving gaps scattered through the shelf.
+    ["umami_steak_seasoning", "zanzibar_black_pepper", "purple_shallot_powder"],
+    ["onion_salt", "chili_powder", "parsley"],
+]
+# The fridge. Four across, so it packs next to the stove shelf on a phone.
+# Grouped by what they are rather than by frequency: a hand that has picked
+# up the soy a hundred times finds it by where its neighbours are, and the
+# pastes are the ones you have to read.
+fridge = [
+    # The stir-fry four, reached for together.
+    ["light_soy_sauce", "dark_soy_sauce", "oyster_sauce", "toasted_sesame_oil"],
+    # Japanese liquids, then the one Western bottle.
+    ["mirin", "cooking_sake", "worcestershire"],
+    # The pastes -- the salty, spoonable end of the shelf.
+    ["doubanjiang", "gochujang", "garlic_soybean_paste", "chili_garlic_sauce"],
+    # Condiments and the baking bottles at the back.
+    ["chili_crisp", "minced_ginger", "vanilla_extract", "dark_vanilla"],
+]
+# Not a shelf with slots. Row and column are recorded only to keep one
+# storage model for everything; they mean nothing here.
+freezer = [
+    ["curry_leaves"],
+]
+
+
+# ── always in the house ──────────────────────────────────────────────────────
+# Not jars, and deliberately not resolvable as jars: fresh garlic is not the
+# garlic powder on the rack, and `resolve()` refuses anything called fresh for
+# exactly that reason. But the model still needs to know they are here, or it
+# writes them onto the shopping list as though tonight depends on a trip out.
+# Name and one line each, straight into the prompt.
+
+[[staple]]
+name = "Fresh garlic"
+note = """
+Always in. Not the same ingredient as garlic powder and never a substitute for it in either
+direction."""
+
+[[staple]]
+name = "Fresh ginger"
+note = """
+Always in. Bright and hot where the dried jar is warm and dusty — again, a different spice, not a
+stronger one."""
+
+[[staple]]
+name = "Short-grain rice"
+note = """
+Sticky, for anything Japanese or Korean and anything eaten with a spoon or chopsticks."""
+
+[[staple]]
+name = "Long-grain rice"
+note = """
+Separate grains — basmati and the like, for everything else. Salt its water; it is a third of the
+plate and it dilutes a blend calibrated to the meat."""
+
+
+# The inventory. `note` is written to be read by the model *and* by a human
+# standing at the rack — it is the one-line reason this jar goes wrong.
+
+# ── alliums & the daily foundation ───────────────────────────────────────
+[[spice]]
+key = "garlic_powder"
+name = "Garlic Powder"
+aka = ["granulated garlic", "garlic granules"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 0
+color = "#e8dcc0"
+note = """
+Burns fast and turns acrid. Never in the first sear — salt the protein, sear it, then add garlic
+powder once the pan has come down."""
+
+[[spice]]
+key = "onion_powder"
+name = "Onion Powder"
+aka = ["granulated onion"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 0
+color = "#e0d3b8"
+note = "Same burn risk as garlic powder, and it has sugar in it. After the sear."
+
+[[spice]]
+key = "mushroom_powder"
+name = "Mushroom Powder"
+aka = ["porcini powder", "shiitake powder", "dried mushroom powder", "mushroom seasoning"]
+form = "ground"
+stage = "early"
+burns = false
+heat = 0
+color = "#6b5847"
+note = """
+Pure glutamate depth with no heat, no acid and no flavour of its own that announces itself — it
+makes browned meat taste like it simmered for hours. Works in every cuisine on the rotation. A
+teaspoon per pound, in early with the aromatics. Ground here from dried shiitake: break the caps up
+first, then blitz — shiitake is woody rather than brittle, so a rolling pin will shard it but not
+powder it. Whole shiitake are often the better move anyway: soak them, slice them in, and use the
+soaking liquid, which is the most savoury thing in the kitchen. Never throw that water away."""
+
+[[spice]]
+key = "smoked_paprika"
+name = "Smoked Paprika"
+aka = ["pimenton", "pimentón", "smoked pimenton"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 0
+color = "#a83a1c"
+note = """
+Scorches and goes bitter above a gentle heat. Bloom in warm fat off the boil, or add after the sear.
+Carries smoke, so it dominates if overdone."""
+
+[[spice]]
+key = "paprika"
+name = "Paprika"
+aka = ["sweet paprika", "hungarian paprika"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 0
+color = "#c14a20"
+note = """
+Mostly colour and body rather than flavour. Burns as easily as its smoked sibling — keep it off
+direct high heat."""
+
+[[spice]]
+key = "cumin"
+name = "Cumin"
+aka = ["ground cumin", "jeera", "cumin seeds", "zeera"]
+form = "ground"
+stage = "bloom"
+burns = false
+heat = 0
+color = "#9c7a4a"
+note = """
+Wants fat and 30-45 seconds of heat to wake up. Whole seeds temper at the start; ground goes in with
+the aromatics."""
+
+[[spice]]
+key = "coriander"
+name = "Coriander"
+aka = ["ground coriander", "dhania", "coriander seed"]
+form = "ground"
+stage = "bloom"
+burns = false
+heat = 0
+color = "#b39a68"
+note = """
+The quiet partner to cumin — bloom them together. Toasting whole and grinding fresh is a real,
+noticeable upgrade here."""
+
+# Deliberately NOT aliased to a bare "black pepper": the bulk jar owns that
+# name, because that is what an unqualified recipe means. This one has to be
+# asked for by name. The two used to collide and the winner was decided by
+# which tuple happened to be indexed first.
+[[spice]]
+key = "zanzibar_black_pepper"
+name = "Zanzibar Black Pepper"
+aka = ["zanzibar pepper", "zanzibar black pepper", "cracked black pepper"]
+form = "ground"
+stage = "mid"
+burns = false
+heat = 0
+color = "#2e2622"
+note = """
+BEING USED UP — ground, like the bulk jar, which settles it: the thing that separates a good pepper
+from an ordinary one is being cracked to order, and neither of these is. Origin alone does not
+survive pre-grinding. Use THIS wherever a recipe calls for black pepper until it is gone; the big
+jar takes over afterwards, and this one is not being rebought."""
+
+# ── warm workhorses ──────────────────────────────────────────────────────
+[[spice]]
+key = "turmeric"
+name = "Turmeric"
+aka = ["haldi", "ground turmeric"]
+form = "ground"
+stage = "bloom"
+burns = true
+heat = 0
+color = "#d4a017"
+note = """
+Raw it tastes like chalk and it stains everything it touches. Must see hot fat for a minute. Easy to
+overdo — it goes medicinal."""
+
+[[spice]]
+key = "ginger"
+name = "Ginger"
+aka = ["ground ginger", "dried ginger", "sonth"]
+form = "ground"
+stage = "bloom"
+burns = false
+heat = 0
+color = "#d9b47a"
+note = """
+Dried ginger is warm and dusty, not bright — it is not a substitute for fresh, it is a different
+spice. Good in rubs and Suya-style blends."""
+
+[[spice]]
+key = "garam_masala"
+name = "Garam Masala"
+aka = ["garam masala powder"]
+form = "blend"
+stage = "last_five"
+burns = true
+heat = 0
+color = "#7a4a28"
+note = """
+A finishing blend, not a base. Boil it and it goes flat and dusty — add in the last 5 minutes, off
+the boil, and let the residual heat do it."""
+
+[[spice]]
+key = "curry_powder"
+name = "Curry Powder"
+aka = ["madras curry powder", "yellow curry powder"]
+form = "blend"
+stage = "bloom"
+burns = true
+heat = 0
+color = "#c8901f"
+note = """
+Needs fat and a minute of gentle heat or it stays raw and powdery. Contains turmeric, so the same
+burn and stain rules apply."""
+
+[[spice]]
+key = "fried_garlic"
+name = "Fried Garlic"
+aka = ["crispy garlic", "fried garlic flakes"]
+form = "flake"
+stage = "garnish"
+burns = true
+heat = 0
+color = "#c9a35e"
+note = """
+Already cooked. It is a texture, not a seasoning — put it on the plate. Anything more than residual
+heat turns it black and bitter."""
+
+[[spice]]
+key = "sesame_seeds"
+name = "Sesame Seeds"
+aka = ["toasted sesame", "white sesame", "sesame"]
+form = "seed"
+stage = "garnish"
+burns = false
+heat = 0
+color = "#e5d5b0"
+note = """
+Toast dry until they smell nutty and start to skip, then off the heat immediately — they go from
+golden to burnt in about 20 seconds."""
+
+# Two oreganos, and they are not the same plant. A bare "oregano" in a recipe
+# means the Mediterranean one, so THAT jar owns the plain name and this one
+# has to be asked for by country — the same call made for the two peppers.
+[[spice]]
+key = "mexican_oregano"
+name = "Mexican Oregano"
+aka = ["mexican oregano"]
+form = "herb"
+stage = "early"
+burns = false
+heat = 0
+color = "#8a9068"
+note = """
+Citrusy and grassy where Mediterranean oregano is minty — a different plant, not a regional label.
+It belongs with cumin and chile; it will taste wrong in a tomato sauce. Crush between the palms as
+it goes in."""
+
+[[spice]]
+key = "oregano_leaves"
+name = "Oregano Leaves"
+aka = ["oregano", "dried oregano", "mediterranean oregano", "greek oregano"]
+form = "herb"
+stage = "early"
+burns = false
+heat = 0
+color = "#849464"
+note = """
+Whole-leaf Mediterranean oregano — minty and peppery, the oregano of tomato sauce, pizza and grilled
+lamb. Whole leaves need liquid and time; crush them between the palms so they actually release."""
+
+[[spice]]
+key = "sage"
+name = "Sage Leaves"
+aka = ["sage", "dried sage", "rubbed sage", "sage leaves"]
+form = "herb"
+stage = "early"
+burns = false
+heat = 0
+color = "#8a9a86"
+note = """
+Whole leaves, so crush them between the palms on the way in. The pork, sausage and brown-butter herb
+— it can carry a fatty dish on its own. Leaves are far less dense than powder: if a recipe calls for
+ground sage, use TWO to THREE times the volume in crumbled leaves."""
+
+# ── world blends & herbs ─────────────────────────────────────────────────
+[[spice]]
+key = "five_spice"
+name = "Chinese 5 Spice"
+aka = ["chinese five spice", "5 spice", "five spice"]
+form = "blend"
+stage = "marinade"
+burns = true
+heat = 0
+color = "#6b4423"
+note = """
+Star-anise-forward and very assertive — a quarter teaspoon per pound is plenty. Best in a marinade
+where it has time to mellow."""
+
+[[spice]]
+key = "berbere"
+name = "Berbere"
+aka = ["berbere spice"]
+form = "blend"
+stage = "bloom"
+burns = true
+heat = 4
+color = "#a02c1a"
+note = """
+Chile-heavy with fenugreek behind it. Wants fat and onion; used dry on a surface it tastes raw and
+harsh."""
+
+[[spice]]
+key = "zaatar"
+name = "Za'atar"
+aka = ["zaatar", "za'atar", "zatar"]
+form = "blend"
+stage = "garnish"
+burns = true
+heat = 0
+color = "#6f7a3a"
+note = """
+Contains sumac (sour) and sesame (burns). A finishing sprinkle on yoghurt, bread or cooked meat —
+never a cooking spice here."""
+
+[[spice]]
+key = "sumac"
+name = "Sumac"
+aka = ["sumaq", "summaq", "ground sumac"]
+form = "ground"
+stage = "garnish"
+burns = false
+heat = 0
+color = "#7d2b26"
+note = """
+THE sour one, and this kitchen does not want sour top notes — so it has one honest job: a light dust
+over something fatty and charred (grilled lamb, chicken skin, roast onions) where it cuts richness
+and reads as brightness rather than as lemon. Never in the pan, never as a lead flavour, and never
+more than a scant pinch per plate."""
+
+[[spice]]
+key = "italian_seasoning"
+name = "Italian Seasoning"
+aka = ["italian herbs", "mixed herbs"]
+form = "herb"
+stage = "early"
+burns = false
+heat = 0
+color = "#7d8a55"
+note = """
+Dried herbs need liquid and time — good in a sauce, wasted as a dry sprinkle at the end."""
+
+[[spice]]
+key = "thyme"
+name = "Thyme"
+aka = ["dried thyme"]
+form = "herb"
+stage = "early"
+burns = false
+heat = 0
+color = "#77804b"
+note = """
+One of the few dried herbs that survives long cooking intact. Backbone of Jerk and Cajun; goes in
+early."""
+
+[[spice]]
+key = "kasuri_methi"
+name = "Kasuri Methi"
+aka = ["dried fenugreek leaves", "fenugreek leaves", "methi"]
+form = "herb"
+stage = "off_heat"
+burns = false
+heat = 0
+color = "#6e7346"
+note = """
+Crush hard between the palms to wake it, then in off the heat at the very end. Cooked, it turns
+bitter and loses the thing that makes it worth having."""
+
+[[spice]]
+key = "white_pepper"
+name = "White Pepper"
+aka = ["ground white pepper"]
+form = "ground"
+stage = "mid"
+burns = false
+heat = 0
+color = "#e8e0cc"
+note = """
+Funky and earthy, not just "pepper without the specks" — it is the signature of Chinese soups and
+hot-and-sour. A little goes far."""
+
+# ── whole seeds & tempering ──────────────────────────────────────────────
+[[spice]]
+key = "fenugreek_seeds"
+name = "Fenugreek Seeds"
+aka = ["methi seeds", "fenugreek"]
+form = "seed"
+stage = "temper"
+burns = true
+heat = 0
+color = "#b08b3e"
+note = """
+Ferociously bitter if it browns past pale gold. Two or three seeds is often the whole dose — this is
+the most over-used jar on the rack."""
+
+[[spice]]
+key = "black_mustard_seeds"
+name = "Black Mustard Seeds"
+aka = ["mustard seeds", "rai", "brown mustard seeds"]
+form = "seed"
+stage = "temper"
+burns = false
+heat = 0
+color = "#3a2f22"
+note = """
+Into hot fat first, with a lid — they must pop. Unpopped they are just gritty; popped they turn
+nutty and sweet."""
+
+[[spice]]
+key = "fennel_seeds"
+name = "Fennel Seeds"
+aka = ["saunf", "fennel"]
+form = "seed"
+stage = "temper"
+burns = false
+heat = 0
+color = "#a9a86a"
+note = """
+Sweet anise note. Crack them lightly first; whole they can read as a stray liquorice bomb in a
+mouthful."""
+
+[[spice]]
+key = "nigella_seeds"
+name = "Nigella Seeds"
+aka = ["kalonji", "black seed", "black cumin"]
+form = "seed"
+stage = "temper"
+burns = false
+heat = 0
+color = "#1f1b18"
+note = """
+Oniony and slightly bitter. Mostly for bread and pickles, or scattered over a finished curry."""
+
+[[spice]]
+key = "star_anise"
+name = "Star Anise"
+aka = ["star anise pods", "badian"]
+form = "whole"
+stage = "early"
+burns = false
+heat = 0
+color = "#6b3f22"
+note = """
+A braising spice. One pod flavours a whole pot; two make it taste like liquorice. Fish it out before
+serving."""
+
+[[spice]]
+key = "wild_hing"
+name = "Wild Hing (Asafoetida)"
+aka = ["asafoetida", "hing", "asafetida"]
+form = "ground"
+stage = "temper"
+burns = true
+heat = 0
+color = "#c9a227"
+note = """
+A pinch — genuinely a pinch — and it MUST hit hot fat for a few seconds. Raw it smells like a gas
+leak; bloomed it tastes like garlic and onion had a better idea. Keep the lid shut."""
+
+[[spice]]
+key = "curry_leaves"
+name = "Curry Leaves"
+aka = ["curry leaf", "kadi patta", "meetha neem"]
+form = "herb"
+stage = "temper"
+burns = false
+heat = 0
+color = "#3f6b3a"
+note = """
+KEPT IN THE FREEZER, not on the rack — the aroma is volatile enough that dried leaves are close to
+inert, while frozen ones stay almost as good as fresh. Straight from frozen into hot oil at the
+start of a tempering; they spit hard, so use a lid. They are done when they go translucent and
+crackle, about 20 seconds. Nothing else in the kitchen substitutes for them."""
+
+[[spice]]
+key = "black_fungus"
+name = "Black Fungus"
+aka = ["wood ear", "wood ear mushroom", "cloud ear", "mu er"]
+form = "ingredient"
+stage = "early"
+burns = false
+heat = 0
+color = "#3b2f2b"
+note = """
+NOT a spice — dried wood ear mushroom. Soak in warm water 20-30 minutes, trim the hard nub, slice.
+It contributes crunch, not flavour."""
+
+# ── heat: the chile arsenal ──────────────────────────────────────────────
+[[spice]]
+key = "cayenne"
+name = "Cayenne"
+aka = ["ground cayenne", "cayenne pepper"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 8
+color = "#b02010"
+note = """
+Pure heat with almost no flavour of its own — the volume knob, not the song. Burns in a dry pan and
+the smoke will empty the kitchen."""
+
+[[spice]]
+key = "gochugaru"
+name = "Gochugaru"
+aka = ["korean chili flakes", "korean red pepper flakes", "gochu garu"]
+form = "flake"
+stage = "mid"
+burns = true
+heat = 4
+color = "#c5341c"
+note = """
+Fruity, smoky, surprisingly mild for how red it looks — you can use it by the tablespoon. Coarse
+flakes burn quickly on dry high heat."""
+
+[[spice]]
+key = "crushed_chili"
+name = "Crushed Chili"
+aka = ["chili flakes", "red pepper flakes", "crushed red pepper"]
+form = "flake"
+stage = "bloom"
+burns = true
+heat = 6
+color = "#a92c15"
+note = """
+Best bloomed in oil — that is what makes chili oil taste like chili oil rather than hot dust."""
+
+[[spice]]
+key = "celery_seed"
+name = "Celery Seed"
+aka = ["celery seeds", "ground celery seed"]
+form = "seed"
+stage = "early"
+burns = false
+heat = 0
+color = "#8a7a4a"
+note = """
+The missing third of the Cajun trinity. Every Cajun, NOLA and BBQ rub on this rack has it and none
+of the loose spices do — it is the note that makes a home-built rub taste finished rather than
+nearly right. Ferociously strong: a quarter teaspoon per pound, and it goes bitter if you treat it
+like a seed to be toasted hard."""
+
+[[spice]]
+key = "chipotle"
+name = "Chipotle"
+aka = ["chipotle powder", "ground chipotle"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 6
+color = "#7d3218"
+note = """
+Smoked jalapeño: smoke first, heat second. Stacking it with smoked paprika doubles the smoke and
+flattens everything else."""
+
+[[spice]]
+key = "kashmiri_chili"
+name = "Kashmiri Chili"
+aka = ["kashmiri mirch", "kashmiri red chili", "kashmiri chilli"]
+form = "ground"
+stage = "bloom"
+burns = true
+heat = 2
+color = "#c0261a"
+note = """
+The colour spice — deep red, barely hot. Use it by the tablespoon to get that restaurant red without
+setting anything on fire."""
+
+[[spice]]
+key = "cajun"
+name = "Cajun"
+aka = ["cajun seasoning", "cajun spice"]
+form = "blend"
+stage = "mid"
+burns = true
+heat = 5
+color = "#8f3a1e"
+note = """
+Already salted — check before adding more salt. Paprika-heavy, so it burns; on for the second half
+of the cook."""
+
+[[spice]]
+key = "jerk"
+name = "Jerk"
+aka = ["jerk seasoning", "jamaican jerk"]
+form = "blend"
+stage = "marinade"
+burns = true
+heat = 7
+color = "#4a3a22"
+note = """
+Allspice, thyme and scotch bonnet. Built for a long marinade and then char — 4 hours minimum,
+overnight is better."""
+
+# 'ancho chili powder' is spelled out because the new Chili Powder jar's alias
+# would otherwise be the longest match inside it and steal the resolution.
+[[spice]]
+key = "ancho_chili"
+name = "Ancho Chili"
+aka = ["ancho", "ancho powder", "ground ancho", "ancho chili", "ancho chili powder"]
+form = "ground"
+stage = "bloom"
+burns = true
+heat = 3
+color = "#6b2c18"
+note = """
+Dried poblano — raisiny and mild, the body of a chili paste rather than its heat. Bloom it; raw it
+is dusty."""
+
+[[spice]]
+key = "ground_mustard"
+name = "Ground Mustard"
+aka = ["mustard powder", "dry mustard", "english mustard powder", "mustard flour"]
+form = "ground"
+stage = "mid"
+burns = false
+heat = 3
+color = "#d9c46a"
+note = """
+Heat on a different axis from every chile here — volatile mustard oil hits the nose and clears the
+sinuses rather than burning the tongue. That pungency only forms when the powder meets COLD liquid,
+and takes about 10 minutes; hot liquid kills the reaction and leaves it merely bitter. So slurry it
+cold first if you want the bite, or add it dry to a rub for gentle background sharpness. The missing
+sharp note in every BBQ and Cajun rub on this rack."""
+
+# Sold under half a dozen names because the growing region moved: true Aleppo
+# is scarce, so the same chile ships as Armenian, Turkish or Maras red pepper.
+# All of them resolve here rather than failing to place.
+[[spice]]
+key = "silk_chili"
+name = "Silk Chili (Aleppo)"
+aka = [
+    "aleppo pepper", "aleppo", "pul biber", "silk chili", "armenian red pepper",
+    "turkish red pepper", "maras pepper", "halaby pepper", "armenian pepper"
+]
+form = "flake"
+stage = "garnish"
+burns = false
+heat = 3
+color = "#a83820"
+note = """
+Oil-cured, slightly sweet, gentle — roughly half the heat of crushed chili. A finishing chile: its
+whole appeal is the soft fruity top note and heat destroys it. The traditional cure adds SALT as
+well as oil, but the jar in this kitchen (Cedar Phoenicia Armenian Red Pepper) is dry-packed and
+unsalted — checked. So no salt deduction is needed for it, unlike the pre-salted blends."""
+
+[[spice]]
+key = "black_urfa_chili"
+name = "Black Urfa Chili"
+aka = ["urfa biber", "urfa", "isot pepper"]
+form = "oil_cured"
+stage = "garnish"
+burns = false
+heat = 4
+color = "#3d2420"
+note = """
+Oil-cured, raisin-and-tobacco dark. NEVER toast it and never put it in the pan — it goes on the
+finished plate or it is wasted."""
+
+[[spice]]
+key = "shichimi_togarashi"
+name = "Shichimi Togarashi"
+aka = ["shichimi", "togarashi", "seven spice", "japanese seven spice", "nanami togarashi"]
+form = "blend"
+stage = "garnish"
+burns = false
+heat = 3
+color = "#c2452a"
+note = """
+A table condiment, not a cooking spice. Half of what makes it good — nori, sesame, dried citrus peel
+— is destroyed by a pan, and the citrus is the one sour note this kitchen actually likes, because it
+arrives as aroma rather than as sharpness. Over the finished bowl, never into it."""
+
+[[spice]]
+key = "tex_mex"
+name = "Tex Mex"
+aka = ["tex-mex seasoning", "taco seasoning"]
+form = "blend"
+stage = "mid"
+burns = true
+heat = 3
+color = "#9c4a22"
+note = """
+Usually pre-salted and often contains starch as a thickener — taste before salting and expect it to
+tighten a sauce."""
+
+[[spice]]
+key = "bbq"
+name = "BBQ"
+aka = ["bbq rub", "barbecue seasoning"]
+form = "blend"
+stage = "mid"
+burns = true
+heat = 2
+color = "#6f3520"
+note = """
+Contains sugar, which means it will burn and go black long before the meat is done. Low heat, or
+brush it on in the last few minutes."""
+
+[[spice]]
+key = "nola_cajun"
+name = "NOLA Cajun"
+aka = ["new orleans cajun", "nola seasoning"]
+form = "blend"
+stage = "mid"
+burns = true
+heat = 5
+color = "#8a3a24"
+note = """
+The saltier, more garlic-forward of the two Cajun jars. Pick one — using both is how a dish ends up
+over-salted."""
+
+# ── warm sweet aromatics ─────────────────────────────────────────────────
+[[spice]]
+key = "cinnamon"
+name = "Ground Cinnamon"
+aka = ["cinnamon", "ground cinnamon", "dalchini"]
+form = "ground"
+stage = "early"
+burns = true
+heat = 0
+color = "#8b4a20"
+note = """
+In savoury food it works as background warmth, not a flavour you should be able to name. A quarter
+teaspoon per pound is the ceiling."""
+
+[[spice]]
+key = "allspice"
+name = "Allspice"
+aka = ["pimento", "ground allspice", "jamaica pepper"]
+form = "ground"
+stage = "marinade"
+burns = false
+heat = 0
+color = "#5e3a22"
+note = """
+The engine of Jerk and of Middle Eastern meat. Reads as clove plus nutmeg plus pepper, and it takes
+over if you let it."""
+
+# This kitchen has cardamom WHOLE and cloves GROUND — one jar each, not two.
+# That combination is lucky: whole pods are the durable form of the spice
+# that fades fastest, and ground cloves are the one ground spice that keeps.
+[[spice]]
+key = "cardamom"
+name = "Cardamom (pods)"
+aka = [
+    "green cardamom", "elaichi", "cardamom pods", "whole cardamom", "ground cardamom",
+    "cardamom powder"
+]
+form = "whole"
+stage = "early"
+burns = false
+heat = 0
+color = "#8e9a55"
+note = """
+Green cardamom, whole. Floral and sweet — crack the pods and use the seeds; the husk is filler.
+Whole pods hold for years, which matters because GROUND cardamom is the fastest-fading spice there
+is. If a recipe asks for ground, crush the seeds from about 3 pods per half-teaspoon rather than
+buying a ground jar."""
+
+# Aliased to plain "cloves" and to "whole cloves" on purpose: this is the
+# only clove jar in the house, so a recipe calling for whole buds has to land
+# here and be told about the substitution rather than silently miss.
+[[spice]]
+key = "ground_cloves"
+name = "Ground Cloves"
+aka = ["cloves", "clove powder", "laung", "powdered cloves", "whole cloves", "clove buds"]
+form = "ground"
+stage = "early"
+burns = false
+heat = 0
+color = "#6b4028"
+note = """
+The bully of the rack, and there is no whole jar to fall back on. About 1/8 tsp stands in for 3-4
+whole buds — and unlike buds you cannot fish it out, so a braise keeps getting more clove the longer
+it sits. Start lower than feels right. Keeps well over a year: cloves are heavy in eugenol, which
+does not flash off the way most ground aromatics do."""
+
+[[spice]]
+key = "sichuan_peppercorn"
+name = "Sichuan Peppercorn"
+aka = ["szechuan peppercorn", "sichuan pepper", "hua jiao"]
+form = "whole"
+stage = "temper"
+burns = false
+heat = 0
+color = "#7a3b3b"
+note = """
+Numbing, not hot — the "ma" in mala. Toast dry until fragrant, then grind. Sift out the black seeds,
+they are just grit."""
+
+[[spice]]
+key = "jamaican_hot_curry"
+name = "Jamaican Hot Curry"
+aka = ["jamaican curry", "jamaican curry powder"]
+form = "blend"
+stage = "bloom"
+burns = true
+heat = 5
+color = "#c98a14"
+note = """
+Turmeric-heavy and genuinely hot. Traditionally burned into hot oil for 30 seconds before anything
+else goes in — that step is the flavour."""
+
+[[spice]]
+key = "sun_dried_tomato_powder"
+name = "Sun-Dried Tomato Powder"
+aka = ["tomato powder", "sundried tomato powder"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 0
+color = "#8c2f1c"
+note = """
+Concentrated savoury-sweet depth with a little acidity, which is exactly the kind of brightness that
+reads as "more flavour" rather than sour."""
+
+# ── being used up ────────────────────────────────────────────────────────
+# Retired from the rack but not from the kitchen. They keep their entries so
+# recipes can spend them where they genuinely substitute for something the
+# dish already wanted. Each note carries the conversion, because a swap that
+# changes the salt or doubles the cumin is worse than wasting the jar.
+[[spice]]
+key = "onion_salt"
+name = "Onion Salt"
+aka = ["onion salt"]
+form = "blend"
+stage = "mid"
+burns = true
+heat = 0
+color = "#ece3d2"
+note = """
+BEING USED UP — roughly 3 parts salt to 1 part onion powder, about 4.5g of salt per teaspoon. Use it
+ONLY where a recipe already wants onion powder AND salt: 1 tsp of this replaces about 3/4 tsp of
+onion powder, and 4.5g must then come OFF the salt figure. If a dish does not want onion powder, do
+not reach for it."""
+
+[[spice]]
+key = "chili_powder"
+name = "Chili Powder"
+aka = ["chilli powder", "chile powder", "american chili powder"]
+form = "blend"
+stage = "mid"
+burns = true
+heat = 3
+color = "#a83c1e"
+note = """
+BEING USED UP — an American-style BLEND: mild chile plus cumin, oregano and garlic. Use it where a
+Mexican or Tex-Mex dish already wants a mild chile AND cumin, and then CUT the separate cumin by
+about half, or the dish doubles up. Far milder than cayenne, so it is not a heat substitute for
+anything."""
+
+[[spice]]
+key = "parsley"
+name = "Parsley"
+aka = ["dried parsley", "flat leaf parsley"]
+form = "herb"
+stage = "garnish"
+burns = false
+heat = 0
+color = "#6b8f4e"
+note = """
+BEING USED UP — dried parsley is colour, not flavour. Free to scatter over a finished brown dish
+that wants to look alive. It never changes how anything tastes, so it can never make a recipe worse;
+it just empties the jar."""
+
+# ── specialty & rare ─────────────────────────────────────────────────────
+[[spice]]
+key = "nutmeg"
+name = "Nutmeg"
+aka = ["ground nutmeg", "jaiphal"]
+form = "whole"
+stage = "off_heat"
+burns = false
+heat = 0
+color = "#7a5333"
+note = """
+Grate to order — pre-ground nutmeg is a different, sadder spice. A few rasps into cream sauces and
+lamb."""
+
+[[spice]]
+key = "mace"
+name = "Mace"
+aka = ["javitri", "ground mace"]
+form = "ground"
+stage = "early"
+burns = false
+heat = 0
+color = "#c98a3c"
+note = """
+The nutmeg husk — lighter and more floral than the seed. Classic in white sauces and Mughal braises
+where nutmeg would be too dark."""
+
+[[spice]]
+key = "black_cardamom"
+name = "Black Cardamom"
+aka = ["badi elaichi", "brown cardamom"]
+form = "whole"
+stage = "early"
+burns = false
+heat = 0
+color = "#33281f"
+note = """
+Smoke-dried, camphorous, nothing like green cardamom. One pod, whole, into a braise, removed before
+serving."""
+
+[[spice]]
+key = "grains_of_paradise"
+name = "Grains of Paradise"
+aka = ["melegueta pepper", "alligator pepper"]
+form = "whole"
+stage = "dry_rub"
+burns = false
+heat = 2
+color = "#6b5638"
+note = """
+Peppery with a citrus-cardamom lift. The signature of West African Suya alongside ginger and chile.
+Crack coarsely."""
+
+[[spice]]
+key = "annatto_seeds"
+name = "Annatto Seeds"
+aka = ["achiote", "achiote seeds", "annatto"]
+form = "seed"
+stage = "temper"
+burns = false
+heat = 0
+color = "#b5451c"
+note = """
+Whole seeds, and they are rock hard — infuse in warm oil for a few minutes and strain, do not try to
+eat them or grind them."""
+
+[[spice]]
+key = "purple_shallot_powder"
+name = "Purple Shallot Powder"
+aka = ["shallot powder", "fried shallot powder"]
+form = "ground"
+stage = "mid"
+burns = true
+heat = 0
+color = "#8a6a7a"
+note = """
+BEING USED UP — dried and ground, a shallot is most of the way to an onion: what makes fresh shallot
+worth having is its texture and delicate sweetness, and neither survives the grinder. Substitute it
+1:1 wherever a recipe wants onion powder, until the jar is empty. Slightly sweeter and higher in
+sugar, so it burns even faster — keep it off the sear like the rest of the allium powders."""
+
+[[spice]]
+key = "umami_steak_seasoning"
+name = "Umami Steak Seasoning"
+aka = ["umami bomb", "umami seasoning"]
+form = "blend"
+stage = "dry_rub"
+burns = true
+heat = 0
+color = "#4a3b2c"
+note = """
+PROVEN FAILURE ON STEAK (rated 2/10, badly over-salted and muddled). Heavily pre-salted. If it is
+used at all it belongs in ground meat or a gravy, and the recipe must add zero extra salt."""
+
+
+# ── the stove shelf ──────────────────────────────────────────────────────────
+# Above the stove, immediately right of the racks. Not a rack row: these are the
+# things reached for on every single dish, in bigger containers. Salt lives here
+# and salt is the most important seasoning decision in the app, so it gets to be
+# a first-class object rather than an afterthought in the pantry list.
+
+# Display name is OVERRIDDEN at render time from the salt_brand setting (see
+# recipes.rack_view). The jar and the recipes must never be able to disagree
+# about which salt is in the house -- that mismatch is precisely the error
+# that produced the 2/10 steak.
+[[stove]]
+key = "salt"
+name = "Table Salt"
+aka = [
+    "salt", "kosher salt", "table salt", "iodized salt", "fine salt", "diamond crystal",
+    "morton kosher"
+]
+form = "ingredient"
+stage = "dry_rub"
+burns = false
+heat = 0
+color = "#f2f0ea"
+note = """
+The one measurement that must never be guessed. Recipes give salt in GRAMS and the app converts to
+spoons of whatever is actually on this shelf, because a teaspoon of table salt is more than double a
+teaspoon of Diamond Crystal."""
+
+[[stove]]
+key = "msg"
+name = "MSG"
+aka = ["monosodium glutamate", "accent", "aji no moto", "ajinomoto"]
+form = "ingredient"
+stage = "mid"
+burns = false
+heat = 0
+color = "#fbfaf6"
+note = """
+About a third of a teaspoon per pound on ground meat and savoury braises - standing equipment, and
+already accounted for in the salt baseline, so do not deduct salt for it. Amplifies perceived
+saltiness. Only if you go well above that dose, cut the salt by about 20% or the dish lands
+over-seasoned."""
+
+[[stove]]
+key = "bulk_black_pepper"
+name = "Black Pepper (big jar)"
+aka = ["black pepper", "ground black pepper"]
+form = "ground"
+stage = "mid"
+burns = false
+heat = 0
+color = "#33302c"
+note = """
+The everyday pepper, and the primary one going forward. Pre-ground, so its aroma fades within months
+of opening — buy small and often rather than a drum that goes dusty. Where pepper is genuinely the
+headline (steak, cacio e pepe), whole peppercorns cracked to order are a real upgrade over any
+pre-ground jar, whatever the origin on the label."""
+
+[[stove]]
+key = "saffron"
+name = "Saffron"
+aka = ["kesar", "saffron threads"]
+form = "whole"
+stage = "early"
+burns = false
+heat = 0
+color = "#d8500f"
+note = """
+Bloom the threads in a splash of warm water or milk for 10 minutes first. Dropped in dry it just
+sits there being expensive."""
+
+[[stove]]
+key = "bay_leaves"
+name = "Bay Leaves"
+aka = ["bay leaf", "bay", "laurel", "tej patta"]
+form = "whole"
+stage = "early"
+burns = false
+heat = 0
+color = "#6f7a4e"
+note = """
+In whole at the start of anything wet, out before serving. Its job is a background note you only
+notice when it is missing, and nothing else in this kitchen does that job. Two leaves for a pot;
+more turns soapy."""
+
+# GRANULES, not a bottled concentrate, and the salt figure is per tablespoon
+# of the powder — which is an enormous dose nobody would ever use. That is the
+# point: a rounded teaspoon eyeballed into half a cup of water is four times
+# the stock it should be and a gram and a half of unaccounted salt.
+[[stove]]
+key = "dashi"
+name = "Hondashi"
+aka = [
+    "dashi", "bonito dashi", "bonito soup stock", "katsuo dashi", "japanese soup stock",
+    "dashi granules", "instant dashi"
+]
+form = "ingredient"
+stage = "early"
+burns = false
+heat = 0
+color = "#c2a066"
+salt_per_tbsp = 3.4
+note = """
+Instant bonito stock in granule form. Make it up first — about 1 TEAsp to 2 cups of hot water for
+drinking-strength stock, so half a cup takes a scant 1/4 TEAsp — and MEASURE it rather than shaking
+the jar over the pan, because the powder is roughly a third salt and it is the easiest thing here to
+quadruple by accident. It already contains MSG and sugar, so a dish using it does not want MSG on
+top. Use it wherever a recipe would otherwise get plain water. The one thing on this shelf that must
+NOT go in the fridge: it is a powder, and condensation turns it to a brick. Sealed, cool, dry."""
+
+
+# ── the fridge ───────────────────────────────────────────────────────────────
+# Sauces, pastes and anything else that lives cold. Bottles and tubs rather than jars, and the reason they are here rather than in
+# a list somewhere is the reason everything else is here: a seasoning the app
+# cannot see is a seasoning the model will not use, and one it cannot weigh is a
+# seasoning that quietly wrecks the salt.
+#
+# Nearly every one of these is salt in solution. A tablespoon of soy sauce is
+# about a third of the entire salt budget for a pound of meat, and it has never
+# appeared in `salt.grams` in this app's life. `salt_per_tbsp` is what fixes
+# that: the prompt prints the figure beside the jar and the model subtracts it,
+# the same way it already subtracts the salt inside a Cajun blend.
+#
+# Instant dashi is NOT here: it is a powder, and condensation turns it to a
+# brick, so it lives above the stove.
+#
+# Not re-sorted by usage. These are grouped by what they are, because that is how
+# a hand finds a bottle it has picked up a hundred times.
+
+# An unqualified "soy sauce" means this one -- that is what a recipe writer
+# means by the words, and dark soy has to be asked for by name. Same rule
+# that keeps the bulk pepper from losing "black pepper" to the Zanzibar jar.
+[[fridge]]
+key = "light_soy_sauce"
+name = "Light Soy Sauce"
+aka = ["soy sauce", "soya sauce", "shoyu", "light soy", "usukuchi", "regular soy sauce"]
+form = "sauce"
+stage = "mid"
+burns = false
+heat = 0
+color = "#4a2a18"
+salt_per_tbsp = 2.4
+note = """
+The seasoning soy, and the biggest hidden salt in the kitchen: about 2.4g of salt a tablespoon,
+which is a third of what a pound of meat is allowed. Count it against the salt and take that much
+off the measured figure. Goes in with the liquid — poured onto a screaming dry pan it scorches into
+something acrid before it seasons anything. Keeps at room temperature but fades there — the fridge
+holds its aroma for months longer."""
+
+[[fridge]]
+key = "dark_soy_sauce"
+name = "Dark Soy Sauce"
+aka = ["dark soy", "lao chou", "thick soy sauce", "dark soya sauce", "black soy sauce"]
+form = "sauce"
+stage = "mid"
+burns = false
+heat = 0
+color = "#1c1410"
+salt_per_tbsp = 2.0
+note = """
+Colour and molasses depth, not seasoning — used by the TEASPOON where light soy is used by the
+tablespoon, and it stains a whole pan mahogany. A tablespoon where a teaspoon was meant makes the
+dish look burnt and taste faintly bitter. Still carries about 2g of salt a tablespoon. Never a
+one-for-one swap for light soy. Fridge after opening, same as its lighter sibling."""
+
+[[fridge]]
+key = "oyster_sauce"
+name = "Oyster Sauce"
+aka = [
+    "oyster flavoured sauce", "oyster flavored sauce", "stir fry sauce", "panda oyster sauce",
+    "panda brand oyster flavored sauce"
+]
+form = "sauce"
+stage = "mid"
+burns = false
+heat = 0
+color = "#3d2410"
+salt_per_tbsp = 1.4
+note = """
+Panda Brand oyster-FLAVORED sauce: thinner and saltier than a true oyster sauce, with less sweetness
+to balance it. The fastest route to a stir-fry that tastes like a restaurant, and the fastest route
+to over-salting one: about 1.4g of salt a tablespoon, on top of sugar and starch that tighten a
+sauce as it reduces. In near the end, off a high flame, and expect the sauce to thicken after it.
+REFRIGERATE once opened — this one genuinely spoils."""
+
+[[fridge]]
+key = "toasted_sesame_oil"
+name = "Toasted Sesame Oil"
+aka = ["sesame oil", "roasted sesame oil", "dark sesame oil"]
+form = "oil"
+stage = "off_heat"
+burns = true
+heat = 0
+color = "#b4761c"
+note = """
+A seasoning that happens to be a liquid, never the cooking fat. It smokes low and turns bitter, and
+the aroma that is the entire point of it is the first thing heat removes. Off the burner, at the
+end, a teaspoon at a time. A recipe that says "fry in sesame oil" means a neutral oil with this
+stirred in afterwards. A delicate oil that goes rancid faster than it runs out: keep it in the
+fridge and it stays nutty rather than turning flat and waxy."""
+
+[[fridge]]
+key = "mirin"
+name = "Mirin"
+aka = ["aji-mirin", "ajimirin", "sweet rice wine", "hon-mirin", "mirin style seasoning"]
+form = "sauce"
+stage = "mid"
+burns = true
+heat = 0
+color = "#e0c079"
+salt_per_tbsp = 0.15
+note = """
+The bottle here is Kikkoman Aji-Mirin, a mirin-STYLE seasoning: corn syrup and a little salt rather
+than brewed hon-mirin. So it is sweeter than the real thing, it browns and can catch, and it brings
+a trace of salt with it. A tablespoon per pound gives gloss and roundness; much more and the glaze
+goes candied. REFRIGERATE after opening — the sugar and the low alcohol are the reason the bottle
+says so, and it is where the aji-mirin bottles differ from true hon-mirin, which keeps in a cupboard
+on its own alcohol."""
+
+[[fridge]]
+key = "cooking_sake"
+name = "Cooking Sake"
+aka = ["ryorishu", "ryōrishu", "japanese cooking sake", "sake", "cooking rice wine"]
+form = "sauce"
+stage = "mid"
+burns = false
+heat = 0
+color = "#e8e4c8"
+salt_per_tbsp = 0.35
+note = """
+Salted ryōrishu — roughly 2% salt, which makes it a seasoning as well as an alcohol and means it is
+NOT interchangeable with drinking sake. Its job is to strip the raw smell off meat and add depth;
+give it a moment at a simmer or the dish tastes of raw alcohol. Fridge after opening; it is closer
+to a seasoning than to a wine."""
+
+[[fridge]]
+key = "doubanjiang"
+name = "Doubanjiang"
+aka = [
+    "pixian doubanjiang", "broad bean paste", "fermented broad bean paste", "chili bean paste",
+    "toban djan", "doubanjang", "pixian bean paste"
+]
+form = "paste"
+stage = "bloom"
+burns = true
+heat = 3
+color = "#8f2a16"
+salt_per_tbsp = 1.8
+note = """
+Pixian, and the backbone of everything Sichuan — also the saltiest thing in the cupboard at roughly
+1.8g of salt a tablespoon. Fry it in oil over a MEDIUM flame for 30 seconds until the oil goes red;
+skip that and it tastes raw and harsh. Chop the beans first if they are whole. On a high flame it
+burns, and burnt doubanjiang is bitter for the whole dish. Fridge once opened, and smooth the
+surface flat so the oil sits over it."""
+
+[[fridge]]
+key = "gochujang"
+name = "Gochujang"
+aka = ["korean chili paste", "gochoojang", "kochujang", "korean red pepper paste"]
+form = "paste"
+stage = "mid"
+burns = true
+heat = 2
+color = "#b4261a"
+salt_per_tbsp = 0.8
+note = """
+Sweet, deeply savoury and only moderately hot — the sugar in it browns and then burns, so it goes
+into liquid rather than onto a dry hot pan. One of the few acid sources this kitchen actually likes,
+because it reads savoury rather than sour. About 0.8g of salt a tablespoon. Fridge once opened,
+where it will happily keep for a year and slowly darken."""
+
+# The KEY still says soybean paste because the tub was described that way when
+# it was first written down, and a key is a stable id that the layout and the
+# usage counts are already keyed on. The display name follows the label on the
+# jar, the same way the salt jar does. Both sets of words resolve here.
+[[fridge]]
+key = "garlic_soybean_paste"
+name = "Black Bean Garlic Sauce"
+aka = [
+    "black bean garlic sauce", "black bean sauce", "lkk black bean garlic sauce",
+    "fermented black beans", "douchi", "garlic soybean paste", "lkk garlic soybean paste",
+    "soybean paste with garlic"
+]
+form = "paste"
+stage = "bloom"
+burns = true
+heat = 0
+color = "#3f3128"
+salt_per_tbsp = 1.6
+note = """
+Lee Kum Kee, and the black specks are douchi — fermented black soybeans, which are cured in salt and
+taste like it: about 1.6g of salt a tablespoon. Already heavily garlicked, so no garlic powder goes
+on top of it. Fry it briefly in oil to wake the beans up, then get liquid in before it catches. Mash
+the beans against the pan if you want it to disappear into a sauce rather than sit in it as specks.
+Fridge once opened."""
+
+[[fridge]]
+key = "worcestershire"
+name = "Worcestershire Sauce"
+aka = [
+    "worcestershire", "worcester sauce", "worchestershire sauce", "worstershire sauce",
+    "lea and perrins", "lea & perrins"
+]
+form = "sauce"
+stage = "early"
+burns = false
+heat = 0
+color = "#2e1b10"
+salt_per_tbsp = 0.5
+note = """
+Anchovy, tamarind and vinegar: a savoury-reading acid, which is the only kind this kitchen likes, so
+it is welcome as a background depth note. By the TEAspoon, not the tablespoon -- a splash tastes of
+vinegar. Good in marinades for beef, in burger and meatloaf mixes, and stirred into a braise. About
+0.5g of salt a tablespoon (typical label; check the bottle)."""
+
+[[fridge]]
+key = "chili_garlic_sauce"
+name = "Chili Garlic Sauce"
+aka = [
+    "chili garlic sauce", "chilli garlic sauce", "sambal oelek", "huy fong chili garlic",
+    "garlic chili sauce"
+]
+form = "sauce"
+stage = "bloom"
+burns = false
+heat = 4
+color = "#a3231a"
+salt_per_tbsp = 0.7
+note = """
+A coarse chile-and-garlic paste, bright and sharp rather than sweet or fermented. Already garlicked,
+so no garlic powder goes on top of it. Stir it into the liquid or fry it for 30 seconds in oil; the
+garlic catches on a dry hot pan. About 0.7g of salt a tablespoon (typical label; check the jar)."""
+
+[[fridge]]
+key = "chili_crisp"
+name = "Chili Crisp (peanut)"
+aka = [
+    "chili in oil", "chili in oil with peanuts", "chilli in oil with peanuts", "chili crisp",
+    "chilli crisp", "crunchy chili oil", "peanut chili oil", "chili crunch"
+]
+form = "sauce"
+stage = "garnish"
+burns = false
+heat = 3
+color = "#8a2c12"
+salt_per_tbsp = 0.7
+note = """
+Chiles and peanuts in oil: a CONDIMENT for the plate or the last minute, not a cooking oil -- the
+crisp bits burn in a hot pan. Spoon the solids and the oil separately if the dish wants one more
+than the other. Count the oil as fat. About 0.7g of salt a tablespoon (typical label; check the
+jar)."""
+
+[[fridge]]
+key = "minced_ginger"
+name = "Minced Ginger (jar)"
+aka = ["minced ginger", "jarred ginger", "ginger paste", "crushed ginger", "ginger in a jar"]
+form = "paste"
+stage = "early"
+burns = false
+heat = 0
+color = "#c9a45a"
+note = """
+Convenience ginger, already minced. Milder and a little sour from the brine it is packed in, so use
+about the same volume as fresh minced and taste before adding more. Fresh ginger is a house staple
+and the first choice when peeling is no trouble; this is for speed. Not the dried ginger on the
+rack, which is a different spice. Salt is not recorded here (unknown), so treat it as small."""
+
+[[fridge]]
+key = "vanilla_extract"
+name = "Vanilla Extract"
+aka = ["vanilla", "pure vanilla extract", "vanilla essence"]
+form = "sauce"
+stage = "off_heat"
+burns = false
+heat = 0
+color = "#4a2a14"
+note = """
+Sweet baking flavour, almost never wanted in a savoury dish. The alcohol flashes off hot; add it
+after the heat is off, by the TEAspoon or less."""
+
+[[fridge]]
+key = "dark_vanilla"
+name = "Dark Vanilla"
+aka = ["dark vanilla", "dark vanilla extract", "mexican vanilla", "vanilla bean paste"]
+form = "sauce"
+stage = "off_heat"
+burns = false
+heat = 0
+color = "#21120a"
+note = """
+A darker, stronger vanilla than the extract. Same rules: off the heat, by the TEAspoon or less, and
+almost never in a savoury dish. Half the amount a recipe gives for plain extract."""
+
+
+# ── owned, but deliberately not in play ──────────────────────────────────────
+# Things in the pantry that were considered for the stove shelf and left in the
+# cupboard. Recorded with the reason so the decision does not get re-litigated
+# every time someone opens that cupboard. NOT part of the inventory the model
+# sees: a jar that should not be reached for is worse than a jar that is absent,
+# because the model will find a use for anything you show it.
+#
+# Parsley — using up, not rebuying: Dried parsley is colour, not flavour -- the herb that loses the
+# most in drying, and the one where fresh is genuinely a different ingredient. It was occupying a
+# slot to make brown dishes look alive.
+#
+# Red Pepper (jar reused): Nobody could say which chile was in it. Between Cayenne, Kashmiri, Ancho,
+# Chipotle, Gochugaru and Crushed Chili there was no heat it uniquely gave, and an unlabelable jar
+# cannot be reasoned about.
+#
+# Onion Salt — using up, not rebuying: Roughly three parts salt to one part onion powder, so a
+# teaspoon smuggles about 4.5g of salt past a recipe calibrated in grams. Onion powder plus measured
+# salt is the same seasoning with a number you control, and both are already on the rack.
+#
+# Chili Powder — using up, not rebuying: American chili powder is a BLEND -- mild chile plus cumin,
+# oregano and garlic -- so it double-doses the cumin in anything Mexican while being far milder than
+# cayenne. Between Cayenne, Kashmiri, Ancho, Chipotle, Gochugaru, Crushed Chili and Red Pepper there
+# is no heat it uniquely provides.
+#
+# Lemon Pepper: Citrus-forward, and a sour top note is the one flavour direction this kitchen
+# actively dislikes. Zanzibar pepper plus garlic powder gets the pepper without the lemon.
+#
+# Salt & Pepper Seasoning: A pre-mixed salt of unknown ratio, which is exactly what the gram-level
+# salt calibration exists to avoid. Salt and pepper are both already here and both already measured.
+#
+# Blackened Seasoning: Overlaps Cajun and NOLA Cajun, which are both already on the rack -- and the
+# standing rule is to pick ONE of those two, because stacking them is how a dish ends up over-
+# salted. A third is a worse version of that problem. Cajun plus extra smoked paprika and thyme is
+# the same thing.
+#
+# Ground Star Anise: The whole pods stay on the rack and the ground jar does not, for three reasons.
+# Ground anise goes flat in months because the anethole that makes it smell of anything is volatile,
+# while whole pods hold for years. Chinese 5 Spice is already star-anise-dominant, so that jar IS
+# the ground version in a more useful form. And whole pods are self-limiting -- you count them, and
+# one is usually the whole dose -- whereas a teaspoon of ground is an enormous amount of a spice
+# that bullies everything near it. If a recipe genuinely wants it ground, crack one pod.
+#
+# Chicken Spice: A pre-salted all-purpose poultry rub. The one dish that scored 2/10 here was a pre-
+# salted commercial blend, and chicken thighs are the most versatile canvas on the list -- a generic
+# chicken rub is the least interesting thing to do with them. Garlic powder, onion powder, paprika
+# and measured salt is the same blend with a salt number you control.

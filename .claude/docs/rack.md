@@ -2,13 +2,21 @@
 
 ## One list only
 
-- **`spice/rack.py` is the only place a spice name, alias, handling rule or default shelf position
+- **The rack file is the only place a spice name, alias, handling rule or default shelf position
   exists.** The frontend renders the jars it's sent; no spice name anywhere in `frontend/src`.
   Don't add one: a second list drifts silently and the visual points at a missing jar.
+- **`spice/rack.py` reads `data/rack.toml` if it exists, else `spice/rack.example.toml`.** The first
+  is an installer's own (gitignored), so updates never conflict with their jars. The example is the
+  owner's kitchen and, while this machine has no `data/rack.toml`, what the live site runs on: edit
+  the jars there. Making a `data/rack.toml` here would freeze the live rack at that copy.
+- A misspelt field, table, stage, form or shelf stops the boot with the jar's name. Ignoring one would hide
+  a `salt_per_tbsp` typo and over-salt every dish that uses the jar.
+- `tests/conftest.py` points the tests at the example, whatever is in `data/`.
+- The taste profile is the file's `taste`, printed after "Taste profile:" in `COOK_PROFILE`.
 - `validate_default_layout()` runs on every boot and refuses to start if a spice is placed twice,
   missing, or unknown, or if `HEAT_DIAL` names a jar that doesn't exist.
-- `HEAT_DIAL` (which jars the card's heat dial may move) and `FRESH_CHILE` live here too, for the
-  same reason. See [scaling.md](scaling.md).
+- `heat_dial` (which jars the card's heat dial may move) is in the file too; `FRESH_CHILE` is in
+  `rack.py`. See [scaling.md](scaling.md).
 
 ## Where the jars sit
 

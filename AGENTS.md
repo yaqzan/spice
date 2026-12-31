@@ -35,8 +35,9 @@ loopback, so it opens the spend to the internet.
 
 ## Invariants
 
-- **`rack.py` is the only place a spice name, alias or handling rule exists.** No spice name in
-  TypeScript (a second list drifts). The sauce shelf is in the registry; each bottle's
+- **The rack file is the only place a spice name, alias or handling rule exists**: `data/rack.toml`
+  if there is one, else `spice/rack.example.toml` (the owner's kitchen; what the live site reads).
+  No spice name in TypeScript (a second list drifts). The sauce shelf is in it; each bottle's
   `salt_per_tbsp` is subtracted by the prompt.
 - **Salt is stored in grams; the screen shows only spoons.** `recipes.decorate()` converts to
   spoons of the configured brand, prose included (`schema.spoonify`). Baseline **7.5 g/lb
@@ -74,12 +75,13 @@ loopback, so it opens the spend to the internet.
 
 ## Layout
 
-`rack.py` registry -> `prompt.py` (built per request) -> OpenRouter -> `schema.normalise()` ->
+rack file -> `rack.py` registry -> `prompt.py` (built per request) -> OpenRouter -> `schema.normalise()` ->
 SQLite -> `api.py` -> SVG rack + recipe card.
 
 | Module | Owns |
 |---|---|
-| `rack.py` | Registry: names, aliases, handling rules, default shelf |
+| `rack.example.toml` | The jars, default shelf, heat dial, always-in list, taste profile |
+| `rack.py` | Reads and checks that file; name resolution, stages |
 | `items.py`, `slugs.py` | Protein -> cookbook item; shareable URL names |
 | `pans.py`, `photos.py` | Which pan a card draws; dish pictures and their files |
 | `schema.py` | JSON contract, name resolution, units |
