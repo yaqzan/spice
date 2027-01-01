@@ -87,9 +87,8 @@ nothing but frontmatter cluttered the quick switcher, graph and search). A nudge
   and notes (the salt delta moves the 7.5 g/lb baseline). Ticking means "stop asking", nothing
   more.
 
-## Phase 2, not done
+## The tab on the To Do page
 
-`Recipes.md` works as a checklist but isn't a registered To Do *tab*. That needs a `[[todo.list]]`
-block in `C:\Development\Spore\config\rules.toml` and `py pipeline.py todo` run **from the Spore
-repo**. That run also rewrites other tab notes per Spore's `[todo.drop]` config, and unrated
-recipes would then count toward the Home page's To Do badge.
+Since 2027-01-01 Spore shows this note as the **Recipes** tab (`external = true` in its `config/rules.toml`): it never rewrites
+the note. Its headings are `## To rate` and `## Rated`; change them here and the tab's ticks land under a new heading, so change
+both. A tick there adds ` ✅ <date>` and moves the line, as `mark_rated` does.

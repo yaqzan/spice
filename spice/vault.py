@@ -44,8 +44,8 @@ OPEN_HEADING = '## To rate'
 DONE_HEADING = '## Rated'
 
 # Matches the other four data notes in `To Do/`, so the folder's CSS applies.
-# `source: spice` rather than `spore` because Spore does not own this file yet;
-# if the tab is ever registered there, Spore rewrites the key itself.
+# `source: spice` rather than `spore`: Spore shows this note as a To Do tab
+# (`external = true` in its rules.toml) but never writes it.
 _FRONTMATTER = '---\ncssclasses:\n  - todo-data\nsource: spice\n---\n'
 
 # Characters the To Do tooling parses as metadata rather than as text: priority
