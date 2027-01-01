@@ -6,7 +6,7 @@
   "confidence": "adaptation",
   "why_this": "Pork belly in a long gochujang-soy marinade with warm spices, roasted until the fat renders. Savoury and deep, with restrained background acidity and cayenne keeping the heat genuinely present. A Korean classic, bent to fit the rack.",
   "heat_level": 4,
-  "pan": "Rimmed sheet pan with wire rack - lets the pork render without stewing, then catches the glaze during the final broil.",
+  "pan": "Rimmed sheet pan with a wire rack",
   "times": {
     "prep_min": 20,
     "marinate_min": 240,
@@ -16,15 +16,15 @@
   "blend": [
     {
       "spice": "Chinese 5 Spice",
-      "amount": "3/8 tsp",
-      "tsp": 0.375,
+      "amount": "1/4 TEAsp",
+      "tsp": 0.25,
       "stage": "marinade",
       "step": 2,
       "why": "Warm star-anise depth for the fatty pork."
     },
     {
       "spice": "Gochugaru",
-      "amount": "1 tbsp",
+      "amount": "1 TBsp",
       "tsp": 3,
       "stage": "marinade",
       "step": 2,
@@ -32,15 +32,31 @@
     },
     {
       "spice": "Cayenne",
-      "amount": "1/2 tsp",
+      "amount": "1/2 TEAsp",
       "tsp": 0.5,
       "stage": "marinade",
       "step": 2,
       "why": "Supplies the direct heat that gochugaru lacks."
     },
     {
+      "spice": "Gochujang",
+      "amount": "2 TBsp",
+      "tsp": 6,
+      "stage": "marinade",
+      "step": 2,
+      "why": "The sweet, savoury body of the marinade."
+    },
+    {
+      "spice": "Light Soy Sauce",
+      "amount": "1 TBsp",
+      "tsp": 3,
+      "stage": "marinade",
+      "step": 2,
+      "why": "Loosens the paste and seasons the pork."
+    },
+    {
       "spice": "Sesame Seeds",
-      "amount": "1 tsp",
+      "amount": "1 TEAsp",
       "tsp": 1,
       "stage": "garnish",
       "step": 6,
@@ -48,7 +64,7 @@
     },
     {
       "spice": "Silk Chili (Aleppo)",
-      "amount": "1 tsp",
+      "amount": "1 TEAsp",
       "tsp": 1,
       "stage": "garnish",
       "step": 6,
@@ -56,7 +72,7 @@
     },
     {
       "spice": "Fried Garlic",
-      "amount": "1 tbsp",
+      "amount": "1 TBsp",
       "tsp": 3,
       "stage": "garnish",
       "step": 6,
@@ -66,8 +82,8 @@
   "salt": {
     "grams": 9,
     "msg_grams": 0,
-    "when": "6.1g on the bare pork 45 minutes before marinating; 1.0g in the rice; soy and gochujang enter with the marinade.",
-    "rationale": "Target 9.0g total for 1.5 lb pork plus rice. Add 6.1g salt to the pork + approximately 1.2g salt from 1 tbsp soy sauce + approximately 0.7g from 2 tbsp gochujang + 1.0g in the rice = 9.0g total. No pre-salted rack blend is used."
+    "when": "7.5g of salt on the bare pork, 45 minutes before the marinade; 1.5g of salt in the rice.",
+    "rationale": "The target is 1.65% of the pork's weight in salt. The gochujang and soy sauce already bring 4.0g of that salt, so the pork takes 7.5g of salt and no more goes in the marinade. The rice gets 1.5g of its own salt."
   },
   "from_kitchen": [
     {
@@ -75,32 +91,20 @@
       "amount": "1.5 lb"
     },
     {
-      "item": "Fine table salt",
-      "amount": "6.1g for the pork; the app should convert this to the shelf salt"
-    },
-    {
       "item": "Fresh garlic",
       "amount": "5 cloves, finely grated or minced"
     },
     {
       "item": "Fresh ginger",
-      "amount": "1 1/2 tbsp, finely grated"
-    },
-    {
-      "item": "Gochujang",
-      "amount": "2 tbsp"
-    },
-    {
-      "item": "Soy sauce",
-      "amount": "1 tbsp"
+      "amount": "1 1/2 TBsp, finely grated"
     },
     {
       "item": "Brown sugar",
-      "amount": "2 tsp"
+      "amount": "2 TEAsp"
     },
     {
       "item": "Neutral cooking oil",
-      "amount": "1 tsp for the marinade, plus 1 tsp for the rack"
+      "amount": "2 TEAsp"
     },
     {
       "item": "Short-grain or jasmine rice",
@@ -117,63 +121,65 @@
     {
       "item": "Garlic chives or cabbage",
       "amount": "2 cups, to serve"
-    },
-    {
-      "item": "Fine table salt",
-      "amount": "1.0g for the rice"
     }
   ],
   "steps": [
     {
       "n": 1,
       "title": "Dry-brine pork",
-      "body": "Pat the pork belly dry and rub the bare meat and skin with 6.1g salt. Leave uncovered in the refrigerator for 45 minutes; if convenient, leave it overnight. Do not add any spices yet.",
+      "body": "Pat the pork belly dry and rub the bare meat and skin with 7.5g salt. Leave uncovered in the refrigerator for 45 minutes; if convenient, leave it overnight. Do not add any spices yet.",
       "minutes": 45,
       "heat": "none",
-      "watch_for": "The surface should look slightly tacky rather than wet. Pooling liquid means the pork was not patted dry enough."
+      "watch_for": "The surface should look slightly tacky rather than wet. Pooling liquid means the pork was not patted dry enough.",
+      "oven_f": 0
     },
     {
       "n": 2,
       "title": "Build marinade",
-      "body": "Mix Chinese 5 Spice, gochugaru, cayenne, garlic, ginger, gochujang, soy sauce, brown sugar, and 1 tsp oil. Coat the pork thoroughly, cover, and refrigerate for 4 hours. Do not add extra salt.",
+      "body": "Finely grate the garlic and ginger. Mix them with BOWL 1, 2 TEAsp brown sugar, and 1 TEAsp neutral cooking oil. Coat the pork thoroughly, cover, and refrigerate for 4 hours. Do not add extra salt.",
       "minutes": 240,
       "heat": "none",
-      "watch_for": "The marinade should be thick and cling to the pork. If it is watery, the coating will slide off and scorch less evenly."
+      "watch_for": "The marinade should be thick and cling to the pork. If it is watery, the coating will slide off and scorch less evenly.",
+      "oven_f": 0
     },
     {
       "n": 3,
       "title": "Start rice",
-      "body": "Rinse the rice, combine it with the measured water and 1.0g salt, and cook according to the package directions. Keep covered off heat when done.",
+      "body": "Rinse the rice, combine it with the measured water and 1.5g salt, and cook according to the package directions. Keep covered off heat when done.",
       "minutes": 20,
       "heat": "medium",
-      "watch_for": "The grains should be tender with no hard centre. If the rice is wet, leave it covered for 5 minutes longer rather than adding salt."
+      "watch_for": "The grains should be tender with no hard centre. If the rice is wet, leave it covered for 5 minutes longer rather than adding salt.",
+      "oven_f": 0
     },
     {
       "n": 4,
       "title": "Slow-roast belly",
-      "body": "Heat the oven to 325\u00b0F. Line a rimmed sheet pan, oil the wire rack lightly, and place the pork fat-side up. Scrape off heavy clumps of marinade so they do not blacken, reserving the thin coating on the meat. Roast until deeply browned and fork-tender, about 85-90 minutes.",
+      "body": "Heat the oven to 325\u00b0F. Line a rimmed sheet pan, brush the wire rack with 1 TEAsp neutral cooking oil, and place the pork fat-side up. Scrape off heavy clumps of marinade so they do not blacken, reserving the thin coating on the meat. Roast until deeply browned and fork-tender, about 85-90 minutes.",
       "minutes": 90,
-      "heat": "medium_low",
-      "watch_for": "You want steady rendering and dark red-brown edges, not black powdery spots. If the marinade smells acrid or is blackening early, lower the oven to 300\u00b0F."
+      "heat": "oven",
+      "watch_for": "You want steady rendering and dark red-brown edges, not black powdery spots. If the marinade smells acrid or is blackening early, lower the oven to 300\u00b0F.",
+      "oven_f": 325
     },
     {
       "n": 5,
       "title": "Broil the edges",
-      "body": "Move the rack near the broiler and broil for 2-4 minutes, watching constantly, until the fat blisters and the edges lacquer. Rest the pork for 8 minutes, then slice.",
+      "body": "Switch the oven to broil and move the pork near the broiler. Broil for 2-4 minutes, watching constantly, until the fat blisters and the edges lacquer. Rest the pork for 8 minutes, then slice.",
       "minutes": 4,
-      "heat": "high",
-      "watch_for": "The glaze should bubble and turn mahogany. Sugar burns suddenly; pull it as soon as any edge goes from brown to black."
+      "heat": "oven",
+      "watch_for": "The glaze should bubble and turn mahogany. Sugar burns suddenly; pull it as soon as any edge goes from brown to black.",
+      "oven_f": 500
     },
     {
       "n": 6,
       "title": "Finish and serve",
-      "body": "Scatter sesame seeds, Silk Chili (Aleppo), Fried Garlic, and scallions over the sliced pork. Serve immediately with the salted rice and cabbage or garlic chives.",
+      "body": "Thinly slice the scallions. Scatter BOWL 2 and the scallions over the sliced pork. Serve immediately with the salted rice and cabbage or garlic chives.",
       "minutes": 0,
       "heat": "none",
-      "watch_for": "The fried garlic should stay crisp and pale golden. If it is dark or bitter, remove it rather than mixing it through the pork."
+      "watch_for": "The fried garlic should stay crisp and pale golden. If it is dark or bitter, remove it rather than mixing it through the pork.",
+      "oven_f": 0
     }
   ],
-  "salt_check": "Taste one centre slice with a forkful of rice before serving. It should taste assertively savoury but not briny. If under-seasoned, dissolve 0.3g salt in 1 tsp hot water and brush it over the sliced pork; do not add dry salt directly to the crust.",
+  "salt_check": "Taste one centre slice with a forkful of rice before serving. It should taste assertively savoury but not briny. If under-seasoned, dissolve a pinch of salt in 1 TEAsp hot water and brush it over the sliced pork; do not add dry salt directly to the crust.",
   "serve_with": "Steamed salted rice, lightly wilted cabbage or garlic chives, and sliced scallions. Keep the vegetable side plain so the pork's garlic, warm spice, and chile remain the focus.",
   "leftovers": "Refrigerate pork and rice separately for up to 3 days. Reheat the pork uncovered in a hot oven or air fryer so the fat re-crisps; add the Fried Garlic and Silk Chili only after reheating.",
   "demo": true

@@ -88,7 +88,7 @@ RECIPE_SCHEMA = {
                     'spice': {'type': 'string',
                               'description': 'Exact name from the inventory list.'},
                     'amount': {'type': 'string',
-                               'description': 'Human measurement, e.g. "1 1/2 tsp", "a pinch".'},
+                               'description': 'Human measurement, e.g. "1 1/2 TEAsp", "a pinch".'},
                     'tsp': {'type': 'number',
                             'description': 'Same amount as a decimal number of teaspoons, '
                                            'so the app can rescale. Use 0.06 for a pinch.'},

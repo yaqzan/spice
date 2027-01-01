@@ -10,11 +10,37 @@ const ACID = [
   { value: 'free', label: 'Use it normally' },
 ]
 
+/** A typed field. It holds what is being typed and saves on leaving it or on Enter,
+ *  so a half-typed value never goes live. A refused value stays put to be fixed. */
+function DraftInput({ value, onSave, onUnchanged, ...input }: {
+  value: string
+  onUnchanged: () => void
+  onSave: (draft: string) => Promise<string | null>
+  type: 'text' | 'number'
+  min?: number
+  step?: string
+}) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+
+  async function commit() {
+    if (draft === value) return onUnchanged()
+    const stored = await onSave(draft)
+    // Only if nothing more was typed while the save was in flight.
+    if (stored !== null) setDraft((now) => (now === draft ? stored : now))
+  }
+
+  return <input {...input} value={draft} onChange={(e) => setDraft(e.target.value)}
+                onBlur={commit}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+}
+
 export function SettingsPage() {
   const { authed } = useAccess()
   const [data, setData] = useState<SettingsResponse | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
   const [saved, setSaved] = useState('')
+  const [refused, setRefused] = useState<{ key: string; why: string } | null>(null)
 
   useEffect(() => {
     if (!authed) return
@@ -34,15 +60,34 @@ export function SettingsPage() {
   async function save(patch: Record<string, string>) {
     // Repaint before the round trip; a refused save repaints back below.
     if (patch.theme) applyTheme(patch.theme)
-    const result = await api.saveSettings(patch).catch(() => null)
-    if (!result) {
+    const key = Object.keys(patch)[0]
+    setRefused(null)
+    let result
+    try {
+      result = await api.saveSettings(patch)
+    } catch (error) {
       applyTheme(data?.settings.theme)
-      return
+      setRefused({ key, why: error instanceof Error ? error.message : 'Request failed' })
+      return null
     }
     setData((d) => (d ? { ...d, settings: result.settings } : d))
-    setSaved(Object.keys(patch)[0])
+    setSaved(key)
     setTimeout(() => setSaved(''), 1200)
+    return result.settings
   }
+
+  const field = (key: string) => ({
+    onSave: async (draft: string) => (await save({ [key]: draft }))?.[key] ?? null,
+    // Typed back to what is stored: an earlier refusal no longer applies.
+    onUnchanged: () => setRefused((r) => (r?.key === key ? null : r)),
+  })
+
+  const outcome = (key: string) => (
+    <>
+      {saved === key && <p className="hint">Saved.</p>}
+      {refused?.key === key && <p className="error">Not saved. {refused.why}</p>}
+    </>
+  )
 
   if (!data) return <div className="page"><p className="muted">Loading…</p></div>
   const s = data.settings
@@ -64,7 +109,7 @@ export function SettingsPage() {
             </button>
           ))}
         </fieldset>
-        {saved === 'salt_brand' && <p className="hint">Saved.</p>}
+        {outcome('salt_brand')}
       </section>
 
       <section className="panel">
@@ -90,8 +135,9 @@ export function SettingsPage() {
 
       <section className="panel">
         <h3>Salt baseline</h3>
-        <input type="number" step="0.2" value={s.salt_grams_per_lb}
-               onChange={(e) => save({ salt_grams_per_lb: e.target.value })} />
+        <DraftInput type="number" step="0.2" value={s.salt_grams_per_lb}
+                    {...field('salt_grams_per_lb')} />
+        {outcome('salt_grams_per_lb')}
         <p className="muted small">
           Grams per pound of protein, measured out, before any correction from
           your ratings. 7.5&thinsp;g is 1.65% of the meat&rsquo;s weight &mdash;
@@ -121,12 +167,13 @@ export function SettingsPage() {
             </button>
           ))}
         </fieldset>
-        {saved === 'theme' && <p className="hint">Saved.</p>}
+        {outcome('theme')}
       </section>
 
       <section className="panel">
         <h3>Model</h3>
-        <input type="text" value={s.model} onChange={(e) => save({ model: e.target.value })} />
+        <DraftInput type="text" value={s.model} {...field('model')} />
+        {outcome('model')}
         <p className="muted small">
           Any OpenRouter model id. It needs to hold a JSON schema — the whole
           screen is built from structured output.
@@ -138,8 +185,9 @@ export function SettingsPage() {
         {/* A backstop on spend, not a quota. It counts BILLED calls rather than
             finished recipes: a failed ask still costs money, and counting only
             successes made failures free and therefore unlimited. */}
-        <input type="number" min={0} step="5" value={s.daily_ask_limit}
-               onChange={(e) => save({ daily_ask_limit: e.target.value })} />
+        <DraftInput type="number" min={0} step="5" value={s.daily_ask_limit}
+                    {...field('daily_ask_limit')} />
+        {outcome('daily_ask_limit')}
         <p className="muted small">
           OpenRouter calls per day before the app stops asking. A recipe is
           normally one call &mdash; up to three if the model fumbles the JSON and

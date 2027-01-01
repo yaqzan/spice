@@ -395,7 +395,19 @@ def create_app():
                     if value < 0:
                         raise ValueError
                 except (TypeError, ValueError):
-                    return jsonify({'error': 'daily_ask_limit must be 0 or more'}), 400
+                    return jsonify({'error': 'The daily limit must be 0 or more.'}), 400
+            if key == 'salt_grams_per_lb':
+                try:
+                    value = float(value)
+                    if not 0 < value < float('inf'):
+                        raise ValueError
+                except (TypeError, ValueError):
+                    return jsonify({'error': 'The salt baseline must be a number above 0.'}), 400
+                value = f'{value:g}'
+            if key == 'model':
+                value = value.strip() if isinstance(value, str) else ''
+                if not value:
+                    return jsonify({'error': 'The model id cannot be blank.'}), 400
             if key == 'salt_brand' and value not in db.SALT_BRANDS:
                 return jsonify({'error': f'unknown salt brand: {value}'}), 400
             if key == 'acid_policy' and value not in ('none', 'background', 'free'):

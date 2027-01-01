@@ -569,6 +569,31 @@ def test_the_dev_override_opens_everything_and_is_off_by_default(public, monkeyp
 # ── the frozen demo ──────────────────────────────────────────────────────────
 
 
+def test_the_demo_only_uses_spoons_that_exist():
+    """Owner, 2026-08-23: never 3/8, no spoon measures it. The demo is a saved file, so the
+    prompt's rule doesn't reach it: it showed 3/8 until 2027-01-01."""
+    from spice import recipes
+    demo = recipes.demo_recipe()
+    amounts = [row['amount'] for row in demo['blend'] + demo['from_kitchen']]
+    words = ' '.join(amounts + [step['body'] for step in demo['steps']])
+    assert set(re.findall(r'\d+/\d+', words)) <= {'1/8', '1/4', '1/3', '1/2', '2/3', '3/4'}
+
+
+# ── settings ─────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize('key, bad', [
+    ('salt_grams_per_lb', ''), ('salt_grams_per_lb', '0'), ('salt_grams_per_lb', '-7.5'),
+    ('salt_grams_per_lb', 'nan'), ('salt_grams_per_lb', 'inf'), ('salt_grams_per_lb', '7.5g'),
+    ('model', ''), ('model', '   '), ('model', None),
+])
+def test_a_setting_that_would_break_every_recipe_is_refused(client, key, bad):
+    """2027-01-01: a half-typed salt baseline or model id was stored and used by the next ask."""
+    before = db.setting(key)
+    assert client.post('/api/settings', json={key: bad}).status_code == 400
+    assert db.setting(key) == before
+
+
 # ── whole vs ground, and reserved slots ──────────────────────────────────────
 
 

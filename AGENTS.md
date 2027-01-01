@@ -22,7 +22,7 @@ python -m spice prompt           # print the exact system prompt
 python -m spice rate 12 8 --salt -1
 python -m spice log "Title" --cuisine X [--rating N]   # record a dish cooked outside the app
 python -m spice rack | stats | reshelve [--apply] | stock <spice> <state>
-pytest                           # no network or API key needed
+py -3.11 -m pytest -q            # no network or API key needed
 
 npm --prefix frontend run build  # tsc --noEmit && vite build
 py -3.11 tools/make_icons.py     # favicon + home-screen icons -> frontend/public/
