@@ -25,7 +25,8 @@ Both live in the URL (`?serves=4&heat=mild`, `useDials.ts`), so reload and share
   `scale()` only touched `blend`, which the card doesn't render, so it looked like it did nothing.
 - **Shopping list:** leading counts round to halves (never below 1/2), cloves to whole, cups to
   quarters/thirds (under 1/4 cup is said in spoons), lb to quarters, grams <= 30 keep a decimal so
-  `spoonify()` converts them accurately.
+  `spoonify()` converts them accurately. Both 30 g limits (bigger is meat, not salt) grow with the
+  people dial, or salt for nine people stays in grams. Pack sizes ("200 g pack") are never converted.
 - **Prose** (step body, watch-for, salt when/rationale, salt check, serve with): every
   number+unit quantity. **Not** times, temperatures, lengths ("2-inch"), rates ("7.5 g per lb") or
   can sizes ("14 oz can").

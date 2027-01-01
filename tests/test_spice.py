@@ -579,6 +579,18 @@ def test_the_demo_only_uses_spoons_that_exist():
     assert set(re.findall(r'\d+/\d+', words)) <= {'1/8', '1/4', '1/3', '1/2', '2/3', '3/4'}
 
 
+def test_salt_stays_in_spoons_for_a_crowd():
+    """AGENTS.md: the screen shows only spoons. At 9 people the demo said "35 g salt" (2027-01-01)."""
+    from spice import recipes
+    for serves in (9, 24):
+        demo = recipes.demo_recipe(serves)
+        prose = [demo['salt']['when'], demo['salt']['rationale']] + [s['body'] for s in demo['steps']]
+        assert not re.search(r'\d\s*g\b', ' '.join(prose)), serves
+    # Meat and packs stay weights, however many they feed.
+    for kept in ('Salt the 2043 g of pork.', 'Season, then add the 200 g pack of tofu.'):
+        assert schema.spoonify(kept, 6.0, 7.0) == kept
+
+
 # ── settings ─────────────────────────────────────────────────────────────────
 
 

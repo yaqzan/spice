@@ -43,7 +43,7 @@ def demo_recipe(serves=None, heat=None):
     return view(schema.normalise(fresh, out_of_stock=db.out_of_stock()), serves, heat)
 
 
-def decorate(payload: dict) -> dict:
+def decorate(payload: dict, batch: float = None) -> dict:
     """Add the derived fields the frontend shows but the model never writes.
 
     Salt in particular: the model answers in grams, and this is the last moment
@@ -58,7 +58,10 @@ def decorate(payload: dict) -> dict:
     label, grams_per_tsp = db.salt_brand()
     salt = payload.get('salt') or {}
     grams = salt.get('grams') or 0
-    honest = bool((payload.get('scaling') or {}).get('changed'))
+    scaling = payload.get('scaling') or {}
+    honest = bool(scaling.get('changed'))
+    if batch is None:
+        batch = scaling['serves'] / scaling['base_serves'] if scaling else 1.0
     salt['display'] = schema.salt_display(grams, grams_per_tsp, label, honest)
     # The rack draws this under the salt jar, where the jar is already labelled
     # with the brand — so it gets the spoons alone.
@@ -70,15 +73,15 @@ def decorate(payload: dict) -> dict:
         salt['msg_spoons'] = schema.salt_spoons(
             salt['msg_grams'], schema.MSG_GRAMS_PER_TSP, honest)
     for field in ('when', 'rationale'):
-        salt[field] = schema.spoonify(salt.get(field), grams_per_tsp)
+        salt[field] = schema.spoonify(salt.get(field), grams_per_tsp, batch)
     payload['salt'] = salt
 
     for step in payload.get('steps') or []:
         if not isinstance(step, dict):
             continue
         for field in ('body', 'watch_for'):
-            step[field] = schema.spoonify(step.get(field), grams_per_tsp)
-    payload['salt_check'] = schema.spoonify(payload.get('salt_check'), grams_per_tsp)
+            step[field] = schema.spoonify(step.get(field), grams_per_tsp, batch)
+    payload['salt_check'] = schema.spoonify(payload.get('salt_check'), grams_per_tsp, batch)
 
     # The salt panel already carries the only number that matters, converted for
     # this cupboard. A shopping-list line repeating it in grams is the same

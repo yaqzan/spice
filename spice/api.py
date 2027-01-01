@@ -291,7 +291,7 @@ def create_app():
             # a recipe calling for minus four grams of salt.
             if not (0 < value <= 20) or value != value:
                 return jsonify({'error': 'scale must be between 0 and 20'}), 400
-            row['payload'] = recipes.decorate(schema.scale(row['payload'], value))
+            row['payload'] = recipes.decorate(schema.scale(row['payload'], value), value)
         else:
             # Decorated on the way out, never trusted from storage: the salt line
             # then quotes whichever salt is in the cupboard today, and a recipe
