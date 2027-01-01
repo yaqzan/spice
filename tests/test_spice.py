@@ -589,6 +589,22 @@ def test_salt_stays_in_spoons_for_a_crowd():
     # Meat and packs stay weights, however many they feed.
     for kept in ('Salt the 2043 g of pork.', 'Season, then add the 200 g pack of tofu.'):
         assert schema.spoonify(kept, 6.0, 7.0) == kept
+    for grams in (32, 50):
+        halved = schema.scale_text(f'Season the {grams} g of bacon.', 0.5)
+        assert schema.spoonify(halved, 6.0, 0.5) == f'Season the {grams // 2} g of bacon.'
+
+
+def test_the_salt_panel_never_shows_grams():
+    """AGENTS.md: the screen shows only spoons. Recipe 6 said "put 8.4g on the bare chicken",
+    which never says salt, until 2027-01-01."""
+    from spice import recipes
+    line = 'Put 8.4g on the bare chicken.'
+    card = recipes.decorate({'salt': {'grams': 8.4, 'when': line, 'rationale': line},
+                             'salt_check': line})
+    for text in (card['salt']['when'], card['salt']['rationale'], card['salt_check']):
+        assert text == 'Put 1 1/2 TEAsp on the bare chicken.'
+    for kept in ('The 25 g packet has its own.', 'It has 320 mg sodium per 28 g.'):
+        assert schema.spoonify(kept, 6.0, about_salt=True) == kept
 
 
 # ── settings ─────────────────────────────────────────────────────────────────

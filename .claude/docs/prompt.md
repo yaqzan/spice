@@ -38,7 +38,8 @@ fine table salt" and the model would repeat grams in step prose too
 ("sprinkle 7.5g over the beef"). Fixed two ways: the prompt says grams belong
 only in the two numeric fields, and `schema.spoonify()` converts any that slip
 through into prose. `spoonify` is narrow by design — only a seasoning-sized
-figure in a sentence about salt/MSG — because a gram figure elsewhere is a
+figure in a sentence about salt/MSG, or anywhere in the salt panel's own text
+(`when`, `rationale`, `salt_check`) — because a gram figure elsewhere is a
 weight of meat, and 454g of beef isn't three cups of salt.
 
 Salt and MSG are stripped from `from_kitchen` (`schema.is_salt_row()`) — they

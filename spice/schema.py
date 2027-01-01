@@ -738,9 +738,11 @@ def _rescale_one(value: float, unit: str, factor: float = 1.0) -> str:
         return f'{max(0.5, round(value * 2) / 2 if value < 2 else round(value)):g} {unit}'
     if low in ('g', 'gram', 'grams'):
         # Seasoning-sized grams keep a decimal so spoonify() converts them
-        # accurately on the way out; a weight of meat is fine to the nearest 5.
-        return (f'{round(value, 1):g} {unit}' if value <= _SEASONING_GRAMS * max(1.0, factor)
-                else f'{max(5, round(value / 5) * 5):g} {unit}')
+        # accurately on the way out; a weight of meat is fine to the nearest 5,
+        # unless that rounds it down to a size spoonify() would take for salt.
+        nearest = max(5, round(value / 5) * 5)
+        keep = min(value, nearest) <= _seasoning_limit(factor)
+        return f'{round(value, 1) if keep else nearest:g} {unit}'
     if low == 'kg':
         return f'{round(value, 2):g} {unit}'
     if low == 'ml':
@@ -751,9 +753,10 @@ def _rescale_one(value: float, unit: str, factor: float = 1.0) -> str:
 _SCALE_UNIT = r'(?:TBsp|TEAsp|tbsps?|tsps?|cups?|cloves?|lbs?|pounds?|oz|ounces?|g|grams?|kg|ml)'
 # A number is NOT a quantity to scale when it is a rate ("7.5 g per lb", the
 # salt doctrine), or the size printed on a can.
+_PACK = (r'\)?\s*(?:cans?|tins?|jars?|packs?|packets?|packages?|bags?|blocks?|'
+         r'cartons?|bottles?)\b')
 _NOT_A_QUANTITY = (r'(?!\s*(?:/|per\b|a\s+(?:lb|pound)\b|of\s+(?:the\s+)?meat\b)'
-                   r'|\)?\s*(?:cans?|tins?|jars?|packs?|packets?|packages?|bags?|blocks?|'
-                   r'cartons?|bottles?)\b)')
+                   rf'|{_PACK})')
 _SCALABLE = re.compile(_NOT_A_QUANTITY, re.I)
 _MEASURE = re.compile(
     rf'(?<![\w/.])(?:(?P<spoons>{_SPOON_EXPR})(?![a-z])'
@@ -1095,6 +1098,8 @@ def salt_display(grams: float, grams_per_tsp: float, label: str,
 # Any gram figure small enough to be a seasoning rather than a piece of meat.
 # 454 g of beef stays 454 g; 7.5 g of salt becomes spoons.
 _SEASONING_GRAMS = 30
+# A serving on a label ("340 mg sodium per 28 g") is a weight of food.
+_PER = re.compile(r'\bper\s*$', re.I)
 _GRAMS = re.compile(r'(\d+(?:\.\d+)?)\s*(?:g|gm|grams?|gr)(?![a-z])', re.I)
 # A sentence ends at a full stop, not at the dot inside "7.5" -- which is
 # precisely the number this function exists to catch, so the split has to see
@@ -1110,7 +1115,13 @@ _OF_NEXT = re.compile(r'\s+(salt|msg|more)\b', re.I)
 MSG_GRAMS_PER_TSP = 5.5
 
 
-def spoonify(text, grams_per_tsp: float, batch: float = 1.0) -> str:
+def _seasoning_limit(factor: float) -> float:
+    """The same limit after scaling, plus half the last decimal a scaled figure keeps."""
+    return _SEASONING_GRAMS * factor + 0.05
+
+
+def spoonify(text, grams_per_tsp: float, batch: float = 1.0,
+             about_salt: bool = False) -> str:
     """Rewrite gram figures the cook is meant to measure into spoons.
 
     The model answers in grams because grams are the only brand-independent way
@@ -1123,8 +1134,12 @@ def spoonify(text, grams_per_tsp: float, batch: float = 1.0) -> str:
     out the salt. Sprinkle 7.5g over the beef."). A gram figure anywhere else is
     somebody's weight of meat, and converting that would be nonsense.
 
-    `batch` is how many times the recipe was scaled up before it got here: the
-    salt for nine people is over 30 g and is still salt.
+    `batch` is how many times the recipe was scaled before it got here: the salt
+    for nine people is over 30 g and is still salt, and half of 50 g of bacon is
+    under it and is still bacon.
+
+    `about_salt` is for the salt panel's own fields, where "put 8.4g on the bare
+    chicken" is salt without saying so.
     """
     text = str(text or '')
     if not text or 'g' not in text.lower():
@@ -1132,7 +1147,7 @@ def spoonify(text, grams_per_tsp: float, batch: float = 1.0) -> str:
     out, carried = [], False
     for sentence in _SENTENCE.findall(text):
         salty = bool(_SALTY.search(sentence))
-        if not (salty or carried):
+        if not (about_salt or salty or carried):
             out.append(sentence)
             continue
         msg = _MSG_ONLY.search(sentence)
@@ -1141,10 +1156,11 @@ def spoonify(text, grams_per_tsp: float, batch: float = 1.0) -> str:
 
         def convert(match, sentence=sentence, per_tsp=per_tsp):
             grams = float(match.group(1))
-            if not 0 < grams <= _SEASONING_GRAMS * max(1.0, batch):
+            after = sentence[match.end():]
+            if re.match(_PACK, after, re.I) or _PER.search(sentence[:match.start()]):
                 return match.group(0)
-            # "the 200 g pack of tofu" was never scaled, so it is not a batch of salt.
-            if grams > _SEASONING_GRAMS and not _SCALABLE.match(sentence[match.end():]):
+            # A rate ("7.5 g per lb") was never scaled.
+            if not 0 < grams <= _seasoning_limit(batch if _SCALABLE.match(after) else 1.0):
                 return match.group(0)
             spoons = salt_spoons(grams, per_tsp)
             if not spoons:

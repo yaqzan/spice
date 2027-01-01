@@ -73,7 +73,7 @@ def decorate(payload: dict, batch: float = None) -> dict:
         salt['msg_spoons'] = schema.salt_spoons(
             salt['msg_grams'], schema.MSG_GRAMS_PER_TSP, honest)
     for field in ('when', 'rationale'):
-        salt[field] = schema.spoonify(salt.get(field), grams_per_tsp, batch)
+        salt[field] = schema.spoonify(salt.get(field), grams_per_tsp, batch, about_salt=True)
     payload['salt'] = salt
 
     for step in payload.get('steps') or []:
@@ -81,7 +81,8 @@ def decorate(payload: dict, batch: float = None) -> dict:
             continue
         for field in ('body', 'watch_for'):
             step[field] = schema.spoonify(step.get(field), grams_per_tsp, batch)
-    payload['salt_check'] = schema.spoonify(payload.get('salt_check'), grams_per_tsp, batch)
+    payload['salt_check'] = schema.spoonify(
+        payload.get('salt_check'), grams_per_tsp, batch, about_salt=True)
 
     # The salt panel already carries the only number that matters, converted for
     # this cupboard. A shopping-list line repeating it in grams is the same
